@@ -321,84 +321,92 @@
                         </button>
                     </div>
 
-                    <!-- Grid Layout Table (Competitor BM Replica - text-sm font scale) -->
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-sm text-slate-700 bm-table border-collapse">
-                            <tbody>
-                                <tr>
-                                    <th class="w-24 text-slate-500 font-semibold">소재지</th>
-                                    <td id="bm-address-full" colspan="2" class="font-medium text-slate-800">서울특별시 양천구 신정동 ...</td>
-                                    <th class="w-24 text-slate-500 font-semibold">감정가</th>
-                                    <td id="bm-appraisal" class="font-bold text-slate-900 text-base">410,000,000원</td>
-                                </tr>
-                                <tr>
-                                    <th class="text-slate-500 font-semibold">도로명 주소</th>
-                                    <td id="bm-address-road" colspan="2" class="text-slate-600">서울특별시 양천구 ...</td>
-                                    <th class="text-slate-500 font-semibold">최저가</th>
-                                    <td class="font-bold text-rose-600 text-base">
-                                        <div id="bm-min-price">410,000,000원</div>
-                                        <div id="bm-min-price-pct" class="text-xs text-brand-600 font-semibold">(100% 최저가)</div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th class="text-slate-500 font-semibold">물건종별</th>
-                                    <td id="bm-item-type" class="text-slate-800">다세대(빌라)</td>
-                                    <td rowspan="6" class="p-0 border border-slate-200 w-[240px] bg-slate-50/50">
-                                        <!-- Miniature history subtable -->
-                                        <div class="h-full flex flex-col justify-between">
-                                            <div class="bg-slate-100 px-3 py-2 font-bold text-xs text-slate-600 border-b border-slate-200">기일 내역</div>
-                                            <div class="overflow-y-auto max-h-40">
-                                                <table class="w-full text-xs text-slate-500">
-                                                    <thead class="bg-slate-50">
-                                                        <tr class="border-b border-slate-200">
-                                                            <th class="p-1.5 text-left text-[11px]">회차</th>
-                                                            <th class="p-1.5 text-left text-[11px]">기일</th>
-                                                            <th class="p-1.5 text-left text-[11px]">최저가격</th>
-                                                            <th class="p-1.5 text-left text-[11px]">결과</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody id="bm-history-tbody">
-                                                        <!-- Dynamic list -->
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <th class="text-slate-500 font-semibold">보증금</th>
-                                    <td id="bm-deposit" class="font-bold text-slate-700">41,000,000원</td>
-                                </tr>
-                                <tr>
-                                    <th class="text-slate-500 font-semibold">대지권</th>
-                                    <td id="bm-land-area" class="text-slate-800">18.6㎡ (5.63평)</td>
-                                    <th class="text-slate-500 font-semibold">소유자</th>
-                                    <td id="bm-owner" class="text-slate-800">문지우</td>
-                                </tr>
-                                <tr>
-                                    <th class="text-slate-500 font-semibold">건물면적</th>
-                                    <td id="bm-building-area" class="text-slate-800">29.65㎡ (8.97평)</td>
-                                    <th class="text-slate-500 font-semibold">채무자</th>
-                                    <td id="bm-debtor" class="text-slate-800">문지우</td>
-                                </tr>
-                                <tr>
-                                    <th class="text-slate-500 font-semibold">매각물건</th>
-                                    <td id="bm-sale-type" class="text-slate-800">토지·건물 일괄매각</td>
-                                    <th class="text-slate-500 font-semibold">채권자</th>
-                                    <td id="bm-creditor" class="text-slate-800">주택도시보증공사</td>
-                                </tr>
-                                <tr>
-                                    <th class="text-slate-500 font-semibold">개시결정</th>
-                                    <td id="bm-commencement-date" class="text-slate-800">2025-11-24</td>
-                                    <th class="text-slate-500 font-semibold">청구금액</th>
-                                    <td id="bm-claim-amount" class="text-slate-800">300,000,000원</td>
-                                </tr>
-                                <tr>
-                                    <th class="text-slate-500 font-semibold">사건명</th>
-                                    <td id="bm-case-name" class="text-slate-800">부동산강제경매</td>
-                                    <th class="text-slate-500 font-semibold">배당요구종기</th>
-                                    <td id="bm-dividend-date" class="text-slate-800 font-bold text-brand-600">2026.04.15</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                    <!-- Grid Layout for 3-Column Info (Left: Basic / Center: Prices / Right: Auction Schedule) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 text-sm text-slate-700">
+                        
+                        <!-- 1. 기본 내역 (col-span-5) -->
+                        <div class="lg:col-span-5 overflow-x-auto">
+                            <table class="w-full bm-table border-collapse">
+                                <tbody class="divide-y divide-slate-100">
+                                    <tr>
+                                        <th class="w-24 text-slate-500 font-bold py-2 text-left text-xs">소재지</th>
+                                        <td id="bm-address-full" class="font-medium text-slate-800 py-2 text-xs">물건 소재지</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-slate-500 font-bold py-2 text-left text-xs">물건종별</th>
+                                        <td id="bm-item-type" class="text-slate-800 py-2 text-xs">연립주택,다세대,빌라 [공급면적]</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-slate-500 font-bold py-2 text-left text-xs">대지권</th>
+                                        <td id="bm-land-area" class="text-slate-800 py-2 text-xs">대지권 정보</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-slate-500 font-bold py-2 text-left text-xs">건물면적</th>
+                                        <td id="bm-building-area" class="text-slate-800 py-2 text-xs">건물면적 정보</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-slate-500 font-bold py-2 text-left text-xs">매각물건</th>
+                                        <td id="bm-sale-type" class="text-slate-800 py-2 text-xs">일괄매각 여부</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-slate-500 font-bold py-2 text-left text-xs">개시결정</th>
+                                        <td id="bm-commencement-date" class="text-slate-800 py-2 text-xs">개시결정일자</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 2. 금액 정보 (col-span-4) -->
+                        <div class="lg:col-span-4 overflow-x-auto">
+                            <table class="w-full bm-table border-collapse">
+                                <tbody class="divide-y divide-slate-100">
+                                    <tr>
+                                        <th class="w-24 text-slate-500 font-bold py-2 text-left text-xs">감정가</th>
+                                        <td id="bm-appraisal" class="font-bold text-slate-800 py-2 text-xs">0원</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-slate-500 font-bold py-2 text-left text-xs">최저가</th>
+                                        <td class="py-2 text-xs">
+                                            <div id="bm-min-price" class="font-bold text-rose-600 text-xs">0원</div>
+                                            <div id="bm-min-price-pct" class="text-[10px] text-brand-600 font-semibold mt-0.5">(0% 최저가) 유찰0회</div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-slate-500 font-bold py-2 text-left text-xs">보증금</th>
+                                        <td id="bm-deposit" class="font-bold text-slate-700 py-2 text-xs">0원</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-slate-500 font-bold py-2 text-left text-xs">청구금액</th>
+                                        <td id="bm-claim-amount" class="text-slate-800 py-2 text-xs">0원</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-slate-500 font-bold py-2 text-left text-xs">배당요구종기</th>
+                                        <td id="bm-dividend-date" class="font-bold text-brand-600 py-2 text-xs">0000.00.00</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 3. 기일 내역 (col-span-3) -->
+                        <div class="lg:col-span-3 bg-slate-50/50 border border-slate-200 rounded-xl overflow-hidden flex flex-col h-full min-h-[180px] shadow-sm">
+                            <div class="bg-slate-100/80 px-3.5 py-1.5 font-bold text-xs text-slate-700 border-b border-slate-200">기일 내역</div>
+                            <div class="overflow-y-auto flex-1 max-h-[180px]">
+                                <table class="w-full text-xs text-slate-600">
+                                    <thead class="bg-slate-50 font-bold sticky top-0 border-b border-slate-200 z-10">
+                                        <tr>
+                                            <th class="p-1.5 text-left text-[11px] text-slate-500">회차</th>
+                                            <th class="p-1.5 text-left text-[11px] text-slate-500">기일</th>
+                                            <th class="p-1.5 text-left text-[11px] text-slate-500">최저가격</th>
+                                            <th class="p-1.5 text-left text-[11px] text-slate-500">결과</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="bm-history-tbody" class="divide-y divide-slate-100">
+                                        <!-- Dynamic list -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
                     </div>
 
                     <!-- Images Gallery Section (grid-cols-5 for 5 small images in a row) -->

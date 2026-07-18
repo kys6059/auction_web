@@ -450,29 +450,29 @@ function renderCaseDetail(data) {
     document.getElementById('bm-department').textContent = `*${b.department || '경매계'}`;
 
     // Table values mapping
-    document.getElementById('bm-address-full').textContent = b.address_full;
-    document.getElementById('bm-address-road').textContent = b.address_full;
-    document.getElementById('bm-appraisal').textContent = b.appraisal_value ? `${b.appraisal_value.toLocaleString()}원` : '-';
-    document.getElementById('bm-min-price').textContent = b.min_bid_price ? `${b.min_bid_price.toLocaleString()}원` : '-';
+    if (document.getElementById('bm-address-full')) document.getElementById('bm-address-full').textContent = b.address_full;
+    if (document.getElementById('bm-address-road')) document.getElementById('bm-address-road').textContent = b.address_full;
+    if (document.getElementById('bm-appraisal')) document.getElementById('bm-appraisal').textContent = b.appraisal_value ? `${b.appraisal_value.toLocaleString()}원` : '-';
+    if (document.getElementById('bm-min-price')) document.getElementById('bm-min-price').textContent = b.min_bid_price ? `${b.min_bid_price.toLocaleString()}원` : '-';
     
-    if (b.appraisal_value > 0) {
+    if (b.appraisal_value > 0 && document.getElementById('bm-min-price-pct')) {
         const pct = Math.round((b.min_bid_price / b.appraisal_value) * 100);
         document.getElementById('bm-min-price-pct').textContent = `(${pct}% 최저가) ${b.uchal_count || '신건'}`;
     }
 
-    document.getElementById('bm-item-type').textContent = `${b.item_type || '-'} [공급면적]`;
-    document.getElementById('bm-deposit').textContent = b.bid_deposit ? `${b.bid_deposit.toLocaleString()}원` : '-';
-    document.getElementById('bm-land-area').textContent = b.land_area || '-';
-    document.getElementById('bm-building-area').textContent = b.building_area || '-';
-    document.getElementById('bm-sale-type').textContent = b.list_type || '토지·건물 일괄매각';
-    document.getElementById('bm-commencement-date').textContent = b.commencement_date || '-';
-    document.getElementById('bm-claim-amount').textContent = b.claim_amount ? `${b.claim_amount.toLocaleString()}원` : '0원';
-    document.getElementById('bm-case-name').textContent = b.item_note ? b.item_note.split('\n')[0] : '부동산경매';
-    document.getElementById('bm-dividend-date').textContent = b.dividend_demand_date || '-';
+    if (document.getElementById('bm-item-type')) document.getElementById('bm-item-type').textContent = `${b.item_type || '-'} [공급면적]`;
+    if (document.getElementById('bm-deposit')) document.getElementById('bm-deposit').textContent = b.bid_deposit ? `${b.bid_deposit.toLocaleString()}원` : '-';
+    if (document.getElementById('bm-land-area')) document.getElementById('bm-land-area').textContent = b.land_area || '-';
+    if (document.getElementById('bm-building-area')) document.getElementById('bm-building-area').textContent = b.building_area || '-';
+    if (document.getElementById('bm-sale-type')) document.getElementById('bm-sale-type').textContent = b.list_type || '토지·건물 일괄매각';
+    if (document.getElementById('bm-commencement-date')) document.getElementById('bm-commencement-date').textContent = b.commencement_date || '-';
+    if (document.getElementById('bm-claim-amount')) document.getElementById('bm-claim-amount').textContent = b.claim_amount ? `${b.claim_amount.toLocaleString()}원` : '0원';
+    if (document.getElementById('bm-case-name')) document.getElementById('bm-case-name').textContent = b.item_note ? b.item_note.split('\n')[0] : '부동산경매';
+    if (document.getElementById('bm-dividend-date')) document.getElementById('bm-dividend-date').textContent = b.dividend_demand_date || '-';
 
-    document.getElementById('bm-owner').textContent = b.owner || '미상';
-    document.getElementById('bm-debtor').textContent = b.debtor || '미상';
-    document.getElementById('bm-creditor').textContent = b.creditor || '미상';
+    if (document.getElementById('bm-owner')) document.getElementById('bm-owner').textContent = b.owner || '미상';
+    if (document.getElementById('bm-debtor')) document.getElementById('bm-debtor').textContent = b.debtor || '미상';
+    if (document.getElementById('bm-creditor')) document.getElementById('bm-creditor').textContent = b.creditor || '미상';
 
     // 1. Minimized History Sub-table
     const historyTbody = document.getElementById('bm-history-tbody');
