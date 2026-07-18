@@ -506,7 +506,7 @@ function renderCaseDetail(data) {
         const filename = i === 1 ? `${b.case_no}_${b.item_no || 1}.jpg` : `${b.case_no}_${b.item_no || 1}_${i}.jpg`;
         img.src = `${apiBaseUrl}/images/${encodeURIComponent(b.court_name)}/${year}/${encodeURIComponent(filename)}`;
         img.alt = '경매 사진';
-        img.className = 'h-16 w-full object-cover rounded-lg border border-slate-200 bg-slate-100 shadow-sm';
+        img.className = 'aspect-[4/3] w-full object-cover rounded-lg border border-slate-200 bg-slate-100 shadow-sm';
         img.onerror = function() {
             if (i > 1) {
                 this.style.display = 'none';
