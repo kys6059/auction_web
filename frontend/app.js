@@ -2,7 +2,7 @@
 let currentPage = 1;
 let currentLimit = 24;
 let totalCases = 0;
-let apiBaseUrl = 'http://localhost:6000'; // 백엔드 API 주소
+let apiBaseUrl = 'http://localhost:8000'; // 백엔드 API 주소
 
 // DOM Elements
 const selectCourt = document.getElementById('filter-court');

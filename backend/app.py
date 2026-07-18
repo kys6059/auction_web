@@ -53,5 +53,6 @@ def serve_image(court_name, year, filename):
 
 if __name__ == '__main__':
     # 멀티스레딩 모드 활성화로 동시 요청 대응
-    app.run(debug=True, host='0.0.0.0', port=6000, threaded=True)
+    app.run(debug=True, host='0.0.0.0', port=8000, threaded=True)
+
 
