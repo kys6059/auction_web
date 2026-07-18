@@ -768,9 +768,9 @@ function renderCaseDetail(data) {
             
             let daehangHtml = '-';
             if (item.daehangryeok === '있음') {
-                daehangHtml = `<span class="text-blue-600 font-bold">있음</span>`;
+                daehangHtml = `<span class="text-red-600 font-extrabold">있음</span>`;
             } else if (item.daehangryeok === '없음(후순위)') {
-                daehangHtml = `<span class="text-slate-500">없음(후순위)</span>`;
+                daehangHtml = `<span class="text-blue-400 font-bold">없음(후순위)</span>`;
             } else if (item.daehangryeok === '확인불가') {
                 daehangHtml = `<span class="text-amber-600 font-semibold">확인불가</span>`;
             } else if (item.daehangryeok) {
