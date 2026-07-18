@@ -238,8 +238,8 @@ def get_case_detail_data(court_name, case_no, item_no):
         basic_info['creditor'] = creditor
 
         
-        # 기일 내역 조회
-        cursor.execute("SELECT * FROM auction_history WHERE court_name = ? AND case_no = ? AND item_no = ? ORDER BY auction_date ASC", 
+        # 기일 내역 조회 (매각결정기일은 제외)
+        cursor.execute("SELECT * FROM auction_history WHERE court_name = ? AND case_no = ? AND item_no = ? AND date_type != '매각결정기일' ORDER BY auction_date ASC", 
                        (basic_info['court_name'], basic_info['case_no'], basic_info['item_no']))
         history = [dict(row) for row in cursor.fetchall()]
         

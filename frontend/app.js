@@ -491,7 +491,7 @@ function renderCaseDetail(data) {
         document.getElementById('bm-min-price-pct').textContent = `(${pct}% 최저가) ${b.uchal_count || '신건'}`;
     }
 
-    if (document.getElementById('bm-item-type')) document.getElementById('bm-item-type').textContent = `${b.item_type || '-'} [공급면적]`;
+    if (document.getElementById('bm-item-type')) document.getElementById('bm-item-type').textContent = b.item_type || '-';
     if (document.getElementById('bm-deposit')) document.getElementById('bm-deposit').textContent = b.bid_deposit ? `${b.bid_deposit.toLocaleString()}원` : '-';
     if (document.getElementById('bm-land-area')) document.getElementById('bm-land-area').textContent = b.land_area || '-';
     if (document.getElementById('bm-building-area')) document.getElementById('bm-building-area').textContent = b.building_area || '-';
