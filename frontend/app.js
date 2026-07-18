@@ -744,7 +744,7 @@ function renderCaseDetail(data) {
     if (b.tenant_status === '인수보증금있음') {
         valAlert.innerHTML = `
             <div class="bg-rose-50 border border-rose-200 rounded-xl p-3.5 flex items-start space-x-2.5 text-rose-700 text-xs">
-                <svg class="w-4.5 h-4.5 text-rose-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <svg class="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                 <div>
                     <strong class="font-bold text-rose-700 text-sm">주의: 인수 보증금 발생</strong>
                     <p class="text-xs text-rose-600/90 mt-0.5">낙찰 후 추가 인수해야 할 보증금이 <span class="font-bold text-rose-700">${formatMoney(data.total_assumed_deposit)}</span>원 존재합니다. 매수 입찰가 산정에 반드시 참작하십시오.</p>
@@ -754,7 +754,7 @@ function renderCaseDetail(data) {
     } else if (b.tenant_status === '대항력미상') {
         valAlert.innerHTML = `
             <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-start space-x-2.5 text-amber-800 text-xs">
-                <svg class="w-4.5 h-4.5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                 <div>
                     <strong class="font-bold text-amber-800 text-sm">경고: 대항력 미상 임차인 존재</strong>
                     <p class="text-xs text-amber-700 mt-0.5">보증금이 공개되지 않았으나 전입일자가 빨라 대항력이 유력한 미상 임차인이 있습니다.</p>
@@ -764,7 +764,7 @@ function renderCaseDetail(data) {
     } else {
         valAlert.innerHTML = `
             <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-start space-x-2.5 text-emerald-800 text-xs">
-                <svg class="w-4.5 h-4.5 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <svg class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 <div>
                     <strong class="font-bold text-emerald-700 text-sm">안전 물건 (인수금 없음)</strong>
                     <p class="text-xs text-emerald-600 mt-0.5">말소기준권리 이후 소멸되거나 배당 순위에 의해 전액 수령되어 최종적으로 낙찰인에게 인수되는 채무가 없습니다.</p>
