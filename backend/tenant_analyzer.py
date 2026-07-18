@@ -127,6 +127,29 @@ def calculate_assumed_deposit(tenants, basic_info=None, sale_spec=None):
     if not top_priority_num and basic_info and basic_info.get('commencement_date'):
         top_priority_num = extract_date_num(basic_info['commencement_date'])
 
+    # 1.5. 각 임차인의 대항력 동적 판별 및 세팅
+    for t in tenants:
+        if t.get('tenant_name') == '없음':
+            t['daehangryeok'] = '없음'
+            continue
+        
+        # 만약 이미 daehangryeok 필드가 있고 값이 유효하다면 덮어쓰지 않음
+        if t.get('daehangryeok') in ['있음', '없음']:
+            continue
+            
+        move_in_num = extract_date_num(t.get('move_in_date'))
+        move_in_str = str(t.get('move_in_date', '')).strip()
+        
+        if not move_in_num or move_in_str in ['미상', '-', '']:
+            t['daehangryeok'] = '확인불가'
+        elif top_priority_num:
+            if move_in_num < top_priority_num:
+                t['daehangryeok'] = '있음'
+            else:
+                t['daehangryeok'] = '없음(후순위)'
+        else:
+            t['daehangryeok'] = '확인불가'
+
     # 2. 대위변제 임차인 추출
     subrogated_names = []
     has_hug_waiver = False

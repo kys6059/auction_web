@@ -760,19 +760,35 @@ function renderCaseDetail(data) {
     const tenantsTbody = document.getElementById('tenants-tbody');
     tenantsTbody.innerHTML = '';
     if (t.length === 0) {
-        tenantsTbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-500 text-xs">법원 신고서상 신고된 임차인이 없습니다.</td></tr>`;
+        tenantsTbody.innerHTML = `<tr><td colspan="11" class="py-4 text-center text-slate-500 text-xs">법원 신고서상 신고된 임차인이 없습니다.</td></tr>`;
     } else {
         t.forEach(item => {
             const tr = document.createElement('tr');
             tr.className = 'border-b border-slate-200 text-slate-700 hover:bg-slate-50';
+            
+            let daehangHtml = '-';
+            if (item.daehangryeok === '있음') {
+                daehangHtml = `<span class="text-blue-600 font-bold">있음</span>`;
+            } else if (item.daehangryeok === '없음(후순위)') {
+                daehangHtml = `<span class="text-slate-500">없음(후순위)</span>`;
+            } else if (item.daehangryeok === '확인불가') {
+                daehangHtml = `<span class="text-amber-600 font-semibold">확인불가</span>`;
+            } else if (item.daehangryeok) {
+                daehangHtml = `<span>${item.daehangryeok}</span>`;
+            }
+
             tr.innerHTML = `
                 <td class="py-3 px-4 font-bold text-slate-800">${item.tenant_name || '미상'}</td>
+                <td class="py-3 px-4 font-medium">${daehangHtml}</td>
+                <td class="py-3 px-4">${item.right_type || '-'}</td>
                 <td class="py-3 px-4">${item.occupied_part || '-'}</td>
+                <td class="py-3 px-4">${item.lease_period || '-'}</td>
                 <td class="py-3 px-4">${item.deposit ? item.deposit : '미상'}</td>
                 <td class="py-3 px-4">${item.rent || '-'}</td>
                 <td class="py-3 px-4">${item.move_in_date || '-'}</td>
                 <td class="py-3 px-4">${item.fixed_date || '-'}</td>
                 <td class="py-3 px-4">${item.dividend_req_date || '-'}</td>
+                <td class="py-3 px-4 text-xs text-slate-500">${item.info_source || '-'}</td>
             `;
             tenantsTbody.appendChild(tr);
         });
