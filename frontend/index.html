@@ -434,59 +434,59 @@
                         <div id="val-alert-container"></div>
 
                         <!-- [1] 가치 분석 요약 수식 다이어그램 (글자 크기 대폭 확대 및 가독성 업그레이드) -->
-                        <div id="valueSummaryContainer" class="bg-emerald-50/20 border border-emerald-200 rounded-xl p-3 shadow-sm space-y-2">
-                            <h4 class="text-sm font-bold text-emerald-800 flex items-center">
+                        <div id="valueSummaryContainer" class="bg-emerald-50/20 border border-emerald-200 rounded-xl p-3.5 shadow-sm space-y-2.5">
+                            <h4 class="text-sm font-black text-emerald-800 flex items-center">
                                 <span class="bg-emerald-100 text-emerald-700 w-2.5 h-2.5 rounded-full inline-block mr-1.5 animate-pulse"></span>
                                 💰 가치 분석 요약
                             </h4>
-                            <div class="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 text-sm font-semibold text-slate-700 overflow-x-auto pb-1">
+                            <div class="flex flex-row items-center justify-start gap-2.5 overflow-x-auto pb-2 text-sm font-semibold text-slate-700">
                                 
                                 <!-- 1. 감정가 -->
                                 <div class="text-center min-w-[105px] shrink-0 bg-slate-50/50 p-2.5 border border-slate-200 rounded-lg shadow-sm">
-                                    <div class="text-xs text-slate-400 font-bold mb-0.5">감정가</div>
-                                    <div id="summaryAppraisal" class="font-extrabold text-slate-800 text-sm">0원</div>
+                                    <div class="text-xs text-slate-500 font-bold mb-0.5">감정가</div>
+                                    <div id="summaryAppraisal" class="font-black text-slate-800 text-base">0원</div>
                                 </div>
                                 
                                 <!-- 연산자 (-) -->
-                                <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-extrabold text-base flex items-center justify-center shrink-0 self-center">-</div>
+                                <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-black text-base flex items-center justify-center shrink-0 self-center">-</div>
  
-                                <!-- 2. 최종 추정인수금액 (콤팩트 가로 배치) -->
-                                <div class="border border-dashed border-rose-300 p-2.5 rounded-lg bg-white relative flex-1 min-w-[320px] flex items-center justify-between gap-3.5">
+                                <!-- 2. 최종 추정인수금액 (휑함 제거, 고정 너비 지정) -->
+                                <div class="border border-dashed border-rose-300 p-2.5 rounded-lg bg-white relative shrink-0 w-[290px] flex items-center justify-start gap-3">
                                     <!-- 좌측: 핵심금액 및 명도난이도 -->
-                                    <div class="text-left flex-1 min-w-[120px]">
-                                        <div class="text-xs text-rose-500 font-bold mb-0.5">최종 추정인수금액</div>
-                                        <div id="summaryAssumed" class="text-rose-600 font-extrabold text-base mb-1.5">0원</div>
+                                    <div class="text-left w-[120px] shrink-0">
+                                        <div class="text-xs text-rose-600 font-bold mb-0.5">최종 추정인수금액</div>
+                                        <div id="summaryAssumed" class="text-rose-600 font-black text-lg mb-1">0원</div>
                                         
-                                        <div class="flex flex-wrap gap-1">
-                                            <span id="summaryEvictionDifficulty" class="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 border border-slate-200 rounded">명도: -</span>
-                                            <span id="summaryNonDaehangInfo" class="hidden bg-amber-50 text-amber-700 text-[10px] font-bold px-2 py-0.5 border border-amber-200 rounded">⚠️ 대항력X</span>
+                                        <div class="flex flex-wrap gap-0.5">
+                                            <span id="summaryEvictionDifficulty" class="bg-slate-100 text-slate-600 text-[9px] font-bold px-1.5 py-0.5 border border-slate-200 rounded">명도: -</span>
+                                            <span id="summaryNonDaehangInfo" class="hidden bg-amber-50 text-amber-700 text-[9px] font-bold px-1.5 py-0.5 border border-amber-200 rounded">⚠️ 대항력X</span>
                                         </div>
                                     </div>
                                     
                                     <!-- 우측: 상세 명세 & 경고 배지 -->
-                                    <div class="flex-1 min-w-[160px] border-l border-slate-100 pl-3.5 space-y-1.5">
+                                    <div class="flex-1 border-l border-slate-100 pl-3 space-y-1">
                                         <div class="text-xs text-slate-500 space-y-0.5">
-                                            <div class="flex justify-between"><span>인수필요:</span><span id="summaryDaehang" class="font-bold text-slate-700 text-xs">0원</span></div>
-                                            <div class="flex justify-between"><span>배당추정:</span><span id="summaryDividend" class="font-bold text-blue-600 text-xs">- 0원</span></div>
+                                            <div class="flex justify-between gap-1.5"><span>인수필요:</span><span id="summaryDaehang" class="font-extrabold text-slate-700 text-xs">0원</span></div>
+                                            <div class="flex justify-between gap-1.5"><span>배당추정:</span><span id="summaryDividend" class="font-extrabold text-blue-600 text-xs">- 0원</span></div>
                                         </div>
                                         <!-- Warnings grid -->
-                                        <div class="flex flex-wrap gap-1 mt-0.5">
-                                            <div id="summaryInvalidDemandWarning" class="hidden bg-rose-50 text-rose-700 border border-rose-100 text-[10px] font-bold px-2 py-0.5 rounded">⚠️ 배당미신청</div>
-                                            <div id="summaryUnknownDepositWarning" class="hidden bg-rose-50 text-rose-700 border border-rose-100 text-[10px] font-bold px-2 py-0.5 rounded">⚠️ 보증금미상</div>
-                                            <div id="summaryUnconfirmedDaehangWarning" class="hidden bg-rose-50 text-rose-700 border border-rose-100 text-[10px] font-bold px-2 py-0.5 rounded">⚠️ 대항력확인불가</div>
-                                            <div id="summaryShamTenantWarning" class="hidden bg-amber-50 text-amber-700 border border-amber-100 text-[10px] font-bold px-2 py-0.5 rounded">⚠️ 가장임차인</div>
-                                            <div id="summaryHugWaiver" class="hidden bg-blue-50 text-blue-700 border border-blue-100 text-[10px] font-bold px-2 py-0.5 rounded">💡 HUG포기</div>
+                                        <div class="flex flex-wrap gap-0.5 mt-0.5">
+                                            <div id="summaryInvalidDemandWarning" class="hidden bg-rose-50 text-rose-700 border border-rose-100 text-[9px] font-bold px-1 py-0.5 rounded">⚠️ 배당미신청</div>
+                                            <div id="summaryUnknownDepositWarning" class="hidden bg-rose-50 text-rose-700 border border-rose-100 text-[9px] font-bold px-1 py-0.5 rounded">⚠️ 보증금미상</div>
+                                            <div id="summaryUnconfirmedDaehangWarning" class="hidden bg-rose-50 text-rose-700 border border-rose-100 text-[9px] font-bold px-1 py-0.5 rounded">⚠️ 대항력확인불가</div>
+                                            <div id="summaryShamTenantWarning" class="hidden bg-amber-50 text-amber-700 border border-amber-100 text-[9px] font-bold px-1 py-0.5 rounded">⚠️ 가장임차인</div>
+                                            <div id="summaryHugWaiver" class="hidden bg-blue-50 text-blue-700 border border-blue-100 text-[9px] font-bold px-1 py-0.5 rounded">💡 HUG포기</div>
                                         </div>
                                     </div>
                                 </div>
  
                                 <!-- 연산자 (=) -->
-                                <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-extrabold text-base flex items-center justify-center shrink-0 self-center">=</div>
+                                <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-black text-base flex items-center justify-center shrink-0 self-center">=</div>
  
                                 <!-- 3. 실제가치 (감정가 - 인수금액) -->
                                 <div class="text-center bg-emerald-50/10 p-2.5 border border-emerald-200 rounded-lg shadow-sm min-w-[125px] shrink-0">
-                                    <div class="text-xs text-emerald-700/70 font-bold mb-0.5">실제가치 (감정-인수)</div>
-                                    <div id="summaryActual" class="font-bold text-emerald-600 text-sm">0원</div>
+                                    <div class="text-xs text-emerald-800 font-bold mb-0.5">실제가치 (감정-인수)</div>
+                                    <div id="summaryActual" class="font-black text-emerald-600 text-base">0원</div>
                                 </div>
  
                                 <!-- 화살표 (▶) -->
@@ -496,8 +496,8 @@
  
                                 <!-- 4. 최저매각가 -->
                                 <div class="text-center min-w-[115px] shrink-0 bg-blue-50/10 p-2.5 border border-blue-200 rounded-lg shadow-sm">
-                                    <div class="text-xs text-blue-700/70 font-bold mb-0.5">최저매각가</div>
-                                    <div id="summaryMinBid" class="font-bold text-blue-600 text-sm">0원</div>
+                                    <div class="text-xs text-blue-800 font-bold mb-0.5">최저매각가</div>
+                                    <div id="summaryMinBid" class="font-black text-blue-600 text-base">0원</div>
                                 </div>
  
                                 <!-- 화살표 (▶) -->
@@ -507,51 +507,51 @@
  
                                 <!-- 5. 차익 -->
                                 <div class="text-center bg-amber-50/10 p-2.5 border-2 border-amber-300 rounded-lg shadow-sm min-w-[145px] shrink-0">
-                                    <div class="text-xs text-amber-700 font-bold mb-0.5">차익 (실제가치-최저)</div>
-                                    <div id="summaryProfit" class="font-extrabold text-amber-600 text-sm">0원</div>
+                                    <div class="text-xs text-amber-800 font-bold mb-0.5">차익 (실제가치-최저)</div>
+                                    <div id="summaryProfit" class="font-black text-amber-600 text-lg">0원</div>
                                 </div>
  
                             </div>
                         </div>
  
-                        <!-- [2] 실제 매각 결과 분석 수식 다이어그램 (낙찰 시에만 활성화, 글자 확대) -->
-                        <div id="saleSummaryContainer" class="hidden bg-purple-50/20 border border-purple-300 rounded-xl p-3 shadow-sm space-y-2">
-                            <h4 class="text-sm font-bold text-purple-800 flex items-center">
-                                <span class="bg-purple-100 text-purple-700 w-2.5 h-2.5 rounded-full inline-block mr-1.5"></span>
+                        <!-- [2] 실제 매각 결과 분석 수식 다이어그램 -->
+                        <div id="saleSummaryContainer" class="hidden bg-purple-50/20 border border-purple-300 rounded-xl p-3.5 shadow-sm space-y-2.5">
+                            <h4 class="text-sm font-black text-purple-800 flex items-center">
+                                <span class="bg-purple-100 text-purple-700 w-2.5 h-2.5 rounded-full inline-block mr-1.5 animate-pulse"></span>
                                 🏆 실제 매각 결과 분석
                             </h4>
-                            <div class="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 text-sm font-semibold text-slate-700 overflow-x-auto pb-1">
+                            <div class="flex flex-row items-center justify-start gap-2.5 overflow-x-auto pb-2 text-sm font-semibold text-slate-700">
                                 
                                 <!-- 1. 감정가 -->
                                 <div class="text-center min-w-[105px] shrink-0 bg-slate-50/50 p-2.5 border border-slate-200 rounded-lg shadow-sm">
-                                    <div class="text-xs text-slate-400 font-bold mb-0.5">감정가</div>
-                                    <div id="saleSummaryAppraisal" class="font-extrabold text-slate-800 text-sm">0원</div>
+                                    <div class="text-xs text-slate-500 font-bold mb-0.5">감정가</div>
+                                    <div id="saleSummaryAppraisal" class="font-black text-slate-800 text-base">0원</div>
                                 </div>
                                 
                                 <!-- 연산자 (-) -->
-                                <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-extrabold text-base flex items-center justify-center shrink-0 self-center">-</div>
+                                <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-black text-base flex items-center justify-center shrink-0 self-center">-</div>
  
-                                <!-- 2. 최종 추정인수금액 (실매각 기준 - 콤팩트 가로 배치) -->
-                                <div class="border border-dashed border-rose-300 p-2.5 rounded-lg bg-white relative flex-1 min-w-[320px] flex items-center justify-between gap-3.5">
+                                <!-- 2. 최종 추정인수금액 (실매각 기준 - 휑함 제거, 고정 너비 지정) -->
+                                <div class="border border-dashed border-rose-300 p-2.5 rounded-lg bg-white relative shrink-0 w-[290px] flex items-center justify-start gap-3">
                                     <!-- 좌측: 핵심금액 및 명도난이도 -->
-                                    <div class="text-left flex-1 min-w-[120px]">
-                                        <div class="text-xs text-rose-500 font-bold mb-0.5">최종 추정인수금액 (실매각)</div>
-                                        <div id="saleSummaryAssumed" class="text-rose-600 font-extrabold text-base mb-1.5">0원</div>
+                                    <div class="text-left w-[120px] shrink-0">
+                                        <div class="text-xs text-rose-600 font-bold mb-0.5">최종 추정인수금액 (실매각)</div>
+                                        <div id="saleSummaryAssumed" class="text-rose-600 font-black text-lg mb-1">0원</div>
                                         
-                                        <div class="flex flex-wrap gap-1">
+                                        <div class="flex flex-wrap gap-0.5">
                                             <span id="saleSummaryEvictionDifficulty" class="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 border border-slate-200 rounded">명도: -</span>
                                             <span id="saleSummaryNonDaehangInfo" class="hidden bg-amber-50 text-amber-700 text-[10px] font-bold px-2 py-0.5 border border-amber-200 rounded">⚠️ 대항력X</span>
                                         </div>
                                     </div>
                                     
                                     <!-- 우측: 상세 명세 & 경고 배지 -->
-                                    <div class="flex-1 min-w-[160px] border-l border-slate-100 pl-3.5 space-y-1.5">
+                                    <div class="flex-1 border-l border-slate-100 pl-3 space-y-1">
                                         <div class="text-xs text-slate-500 space-y-0.5">
-                                            <div class="flex justify-between"><span>인수필요:</span><span id="saleSummaryDaehang" class="font-bold text-slate-700 text-xs">0원</span></div>
-                                            <div class="flex justify-between"><span>배당추정:</span><span id="saleSummaryDividend" class="font-bold text-blue-600 text-xs">- 0원</span></div>
+                                            <div class="flex justify-between gap-1.5"><span>인수필요:</span><span id="saleSummaryDaehang" class="font-extrabold text-slate-700 text-xs">0원</span></div>
+                                            <div class="flex justify-between gap-1.5"><span>배당추정:</span><span id="saleSummaryDividend" class="font-extrabold text-blue-600 text-xs">- 0원</span></div>
                                         </div>
                                         <!-- Warnings grid -->
-                                        <div class="flex flex-wrap gap-1 mt-0.5">
+                                        <div class="flex flex-wrap gap-0.5 mt-0.5">
                                             <div id="saleSummaryInvalidDemandWarning" class="hidden bg-rose-50 text-rose-700 border border-rose-100 text-[10px] font-bold px-2 py-0.5 rounded">⚠️ 배당미신청</div>
                                             <div id="saleSummaryUnknownDepositWarning" class="hidden bg-rose-50 text-rose-700 border border-rose-100 text-[10px] font-bold px-2 py-0.5 rounded">⚠️ 보증금미상</div>
                                             <div id="saleSummaryUnconfirmedDaehangWarning" class="hidden bg-rose-50 text-rose-700 border border-rose-100 text-[10px] font-bold px-2 py-0.5 rounded">⚠️ 대항력확인불가</div>
@@ -562,14 +562,14 @@
                                 </div>
  
                                 <!-- 연산자 (=) -->
-                                <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-extrabold text-base flex items-center justify-center shrink-0 self-center">=</div>
+                                <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-black text-base flex items-center justify-center shrink-0 self-center">=</div>
  
                                 <!-- 3. 실제가치 (실매각 기준) -->
                                 <div class="text-center bg-emerald-50/10 p-2.5 border border-emerald-200 rounded-lg shadow-sm min-w-[125px] shrink-0">
-                                    <div class="text-xs text-emerald-700/70 font-bold mb-0.5">실제가치 (실매각)</div>
-                                    <div id="saleSummaryActual" class="font-bold text-emerald-600 text-sm">0원</div>
+                                    <div class="text-xs text-emerald-800 font-bold mb-0.5">실제가치 (실매각)</div>
+                                    <div id="saleSummaryActual" class="font-black text-emerald-600 text-base">0원</div>
                                 </div>
-
+ 
                                 <!-- 화살표 (▶) -->
                                 <div class="w-8 h-8 rounded-full bg-purple-50 text-purple-500 flex items-center justify-center shrink-0 self-center">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
@@ -578,7 +578,7 @@
                                 <!-- 4. 실제 매각가 -->
                                 <div class="text-center min-w-[115px] shrink-0 bg-purple-50/10 p-2.5 border border-purple-200 rounded-lg shadow-sm">
                                     <div class="text-xs text-purple-700/70 font-bold mb-0.5">실제 매각가</div>
-                                    <div id="saleSummaryMinBid" class="font-bold text-purple-600 text-sm">0원</div>
+                                    <div id="saleSummaryMinBid" class="font-black text-purple-600 text-base">0원</div>
                                 </div>
 
                                 <!-- 화살표 (▶) -->
@@ -588,8 +588,8 @@
 
                                 <!-- 5. 실제 차익 -->
                                 <div class="text-center bg-amber-50/10 p-2.5 border-2 border-amber-300 rounded-lg shadow-sm min-w-[145px] shrink-0">
-                                    <div class="text-xs text-amber-700 font-bold mb-0.5">실제 차익 (감정 대비)</div>
-                                    <div id="saleSummaryProfit" class="font-extrabold text-amber-600 text-sm">0원</div>
+                                    <div class="text-xs text-amber-800 font-bold mb-0.5">실제 차익 (감정 대비)</div>
+                                    <div id="saleSummaryProfit" class="font-black text-amber-600 text-lg">0원</div>
                                 </div>
 
                             </div>
