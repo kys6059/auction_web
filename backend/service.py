@@ -161,6 +161,50 @@ def get_cases_list(filters, page=1, limit=50):
         "has_more": end_idx < total_count
     }
 
+def extract_parties(detail_info, item_note=""):
+    owner = "미상"
+    debtor = "미상"
+    creditor = "미상"
+    
+    combined = (detail_info or "") + " " + (item_note or "")
+    combined_clean = combined.replace(" ", "").replace("\n", "").replace("\r", "")
+    
+    # 1. 소유자 매칭
+    owner_match = re.search(r'소유자(?::|\s*|은)\s*([^\s,;()]+)', combined)
+    if owner_match:
+        owner = owner_match.group(1).strip()
+    else:
+        owner_match_c = re.search(r'소유자([^\s,;()]+)', combined_clean)
+        if owner_match_c:
+            owner = owner_match_c.group(1).strip()
+            
+    # 2. 채무자 매칭
+    debtor_match = re.search(r'채무자(?::|\s*|는)\s*([^\s,;()]+)', combined)
+    if debtor_match:
+        debtor = debtor_match.group(1).strip()
+    else:
+        debtor_match_c = re.search(r'채무자([^\s,;()]+)', combined_clean)
+        if debtor_match_c:
+            debtor = debtor_match_c.group(1).strip()
+
+    # 3. 채권자 매칭
+    creditor_match = re.search(r'채권자(?::|\s*|는)\s*([^\s,;()]+)', combined)
+    if creditor_match:
+        creditor = creditor_match.group(1).strip()
+    else:
+        creditor_match_c = re.search(r'채권자([^\s,;()]+)', combined_clean)
+        if creditor_match_c:
+            creditor = creditor_match_c.group(1).strip()
+            
+    # 소유자겸채무자 통합 예외 처리
+    if "소유자겸채무자" in combined_clean or "소유자및채무자" in combined_clean:
+        match_both = re.search(r'(?:소유자겸채무자|소유자및채무자)(?::|\s*)\s*([^\s,;()]+)', combined)
+        if match_both:
+            owner = match_both.group(1).strip()
+            debtor = match_both.group(1).strip()
+            
+    return owner, debtor, creditor
+
 def get_case_detail_data(court_name, case_no, item_no):
     """특정 경매 물건의 상세 데이터 및 권리분석 결과 조회"""
     court_name_dec = urllib.parse.unquote(court_name)
@@ -186,6 +230,13 @@ def get_case_detail_data(court_name, case_no, item_no):
             return None
             
         basic_info = dict(basic_row)
+        
+        # 소유자, 채무자, 채권자 파싱 후 바인딩
+        owner, debtor, creditor = extract_parties(basic_info.get('detail_info'), basic_info.get('item_note'))
+        basic_info['owner'] = owner
+        basic_info['debtor'] = debtor
+        basic_info['creditor'] = creditor
+
         
         # 기일 내역 조회
         cursor.execute("SELECT * FROM auction_history WHERE court_name = ? AND case_no = ? AND item_no = ? ORDER BY auction_date ASC", 

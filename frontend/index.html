@@ -40,7 +40,7 @@
             background-color: #0b0f19;
             font-family: 'Inter', 'Noto Sans KR', sans-serif;
         }
-        /* Custom scrollbar for premium feel */
+        /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -56,7 +56,7 @@
             background: #475569;
         }
         .glass-panel {
-            background: rgba(22, 29, 48, 0.7);
+            background: rgba(22, 29, 48, 0.8);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.05);
         }
@@ -68,220 +68,528 @@
         .glass-card:hover {
             background: rgba(22, 29, 48, 0.8);
             border-color: rgba(139, 92, 246, 0.3);
-            transform: translateY(-4px);
-            box-shadow: 0 12px 20px -8px rgba(139, 92, 246, 0.3);
+        }
+        /* Left splitter styles */
+        #left-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        #splitter {
+            cursor: ns-resize;
+            background: #1e293b;
+            transition: background 0.2s;
+        }
+        #splitter:hover, #splitter.active {
+            background: #8b5cf6;
+        }
+        .bm-table th, .bm-table td {
+            border: 1px solid #1e293b;
+            padding: 8px 12px;
+            text-align: left;
+        }
+        .bm-table th {
+            background-color: #1e293b/40;
+            color: #94a3b8;
+            font-weight: 500;
         }
     </style>
 </head>
-<body class="text-slate-100 min-h-screen flex flex-col">
+<body class="text-slate-100 min-h-screen flex flex-col overflow-hidden">
 
     <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-40 w-full glass-panel border-b border-slate-800 px-6 py-4 flex items-center justify-between">
-        <div class="flex items-center space-x-3">
-            <div class="bg-gradient-to-tr from-brand-600 to-indigo-500 p-2.5 rounded-xl shadow-lg shadow-brand-500/20">
-                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
-                </svg>
+    <header class="z-40 w-full glass-panel border-b border-slate-800 px-6 py-3.5 flex items-center justify-between">
+        <div class="flex items-center space-x-8">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-tr from-brand-600 to-indigo-500 p-2 rounded-xl shadow-lg">
+                    <svg class="w-5.5 h-5.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-display font-bold text-lg tracking-tight bg-gradient-to-r from-white to-brand-200 bg-clip-text text-transparent">PREMIUM AUCTION</span>
+                    <span class="text-[10px] block text-slate-400 font-medium">스마트 경매 분석 대시보드</span>
+                </div>
             </div>
-            <div>
-                <span class="font-display font-bold text-xl tracking-tight bg-gradient-to-r from-white via-slate-200 to-brand-200 bg-clip-text text-transparent">PREMIUM AUCTION</span>
-                <span class="text-xs block text-slate-400 font-medium">스마트 경매 권리분석 대시보드</span>
-            </div>
+            
+            <!-- Navigation Tabs (Search Mode vs My Page) -->
+            <nav class="flex space-x-1 bg-slate-950 p-1 rounded-lg border border-slate-900">
+                <button id="tab-search" class="px-4 py-1.5 rounded-md text-xs font-semibold bg-brand-600 text-white transition-all">
+                    경매 검색
+                </button>
+                <button id="tab-mypage" class="px-4 py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition-all">
+                    마이 페이지
+                </button>
+            </nav>
         </div>
+
+        <!-- Premium Header Actions -->
         <div class="flex items-center space-x-4">
-            <span class="flex items-center space-x-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-full text-xs text-slate-400">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>로컬 DB 연결됨</span>
-            </span>
+            <div class="flex items-center space-x-2 text-xs text-slate-400">
+                <button class="hover:text-white transition-colors">로그인</button>
+                <span class="text-slate-700">|</span>
+                <button class="hover:text-white transition-colors">회원가입</button>
+                <span class="text-slate-700">|</span>
+                <button class="bg-brand-600/20 text-brand-400 hover:bg-brand-600 hover:text-white px-3 py-1.5 rounded-full transition-all border border-brand-500/20 font-semibold">이용권구매</button>
+            </div>
         </div>
     </header>
 
-    <!-- Main Workspace -->
+    <!-- Main Workspace (Split View) -->
     <main class="flex-1 flex overflow-hidden">
-        <!-- Sidebar Filter Panel -->
-        <aside class="w-80 border-r border-slate-800/80 p-5 flex flex-col space-y-5 overflow-y-auto bg-darkbg">
-            <div class="flex items-center justify-between">
-                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">상세 검색 필터</h2>
-                <button id="btn-reset" class="text-xs text-brand-500 hover:text-brand-600 transition-colors font-medium flex items-center space-x-1">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 7.89M9 11l3-3 3 3m-3-3v12"></path></svg>
-                    <span>초기화</span>
-                </button>
-            </div>
+        
+        <!-- Left Side Pane (Filter & List) -->
+        <section id="left-pane" class="w-[500px] min-w-[320px] max-w-[700px] border-r border-slate-800/80 flex flex-col bg-darkbg overflow-hidden select-none">
+            
+            <!-- SEARCH MODE PANE -->
+            <div id="pane-search-container" class="flex-1 flex flex-col overflow-hidden">
+                <!-- 1. Top Filters (Adjustable height) -->
+                <div id="filter-box" class="p-4 space-y-4 overflow-y-auto bg-slate-950/40 border-b border-slate-900" style="height: 300px; min-height: 150px; max-height: 500px;">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">검색 필터</h2>
+                        <div class="flex items-center space-x-2">
+                            <!-- Save search criteria -->
+                            <button id="btn-save-search" class="text-[11px] bg-brand-600/10 text-brand-400 border border-brand-500/20 px-2 py-1 rounded hover:bg-brand-600 hover:text-white transition-colors font-medium">
+                                조건 즐겨찾기 저장
+                            </button>
+                            <button id="btn-reset" class="text-[11px] text-slate-400 hover:text-white transition-colors flex items-center space-x-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 7.89M9 11l3-3 3 3m-3-3v12"></path></svg>
+                                <span>초기화</span>
+                            </button>
+                        </div>
+                    </div>
 
-            <!-- Filter List -->
-            <div class="space-y-4 text-sm flex-1">
-                <!-- Search Case No/Address -->
-                <div class="space-y-1.5">
-                    <label class="text-xs font-semibold text-slate-400">통합 검색 (사건번호, 주소, 아파트명)</label>
-                    <input type="text" id="filter-search" placeholder="예: 2024타경1234 또는 우산동" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors">
-                </div>
-
-                <!-- Court Selection -->
-                <div class="space-y-1.5">
-                    <label class="text-xs font-semibold text-slate-400">담당 법원</label>
-                    <select id="filter-court" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-brand-500 transition-colors">
-                        <option value="">전체 법원</option>
-                    </select>
-                </div>
-
-                <!-- Item Type Selection -->
-                <div class="space-y-1.5">
-                    <label class="text-xs font-semibold text-slate-400">물건 종류</label>
-                    <select id="filter-item-type" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-brand-500 transition-colors">
-                        <option value="">전체 종류</option>
-                    </select>
-                </div>
-
-                <!-- Sido Selection -->
-                <div class="space-y-1.5">
-                    <label class="text-xs font-semibold text-slate-400">지역 (시/도)</label>
-                    <select id="filter-sido" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-brand-500 transition-colors">
-                        <option value="">전체 지역</option>
-                    </select>
-                </div>
-
-                <!-- Date Range -->
-                <div class="space-y-1.5">
-                    <label class="text-xs font-semibold text-slate-400">매각기일 설정</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <input type="date" id="filter-start-date" class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none">
-                        <input type="date" id="filter-end-date" class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none">
+                    <!-- Filter Options Grid -->
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="space-y-1 col-span-2">
+                            <input type="text" id="filter-search" placeholder="사건번호, 주소, 아파트명 통합 검색" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] text-slate-500">법원 선택</label>
+                            <select id="filter-court" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1.5 text-slate-300 focus:outline-none"><option value="">전체 법원</option></select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] text-slate-500">물건 종류</label>
+                            <select id="filter-item-type" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1.5 text-slate-300 focus:outline-none"><option value="">전체 종류</option></select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] text-slate-500">시/도 지역</label>
+                            <select id="filter-sido" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1.5 text-slate-300 focus:outline-none"><option value="">전체 지역</option></select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] text-slate-500">명도 난이도</label>
+                            <select id="filter-eviction" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1.5 text-slate-300 focus:outline-none">
+                                <option value="">전체</option>
+                                <option value="1">🟢 쉬움 (공실/인도)</option>
+                                <option value="2">🔵 보통 (소멸임차)</option>
+                                <option value="3">🟡 주의 (대항력유)</option>
+                                <option value="4">🔴 경고 (인수금유)</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1 col-span-2">
+                            <label class="text-[10px] text-slate-500">기일 범위</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="date" id="filter-start-date" class="bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-300 focus:outline-none">
+                                <input type="date" id="filter-end-date" class="bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-300 focus:outline-none">
+                            </div>
+                        </div>
+                        <div class="space-y-1 col-span-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-[10px] text-slate-500">최소 안전마진 비율</label>
+                                <span id="label-profit" class="text-brand-400 font-bold">0%</span>
+                            </div>
+                            <input type="range" id="filter-profit" min="0" max="80" value="0" class="w-full accent-brand-500 h-1 bg-slate-800 rounded-lg cursor-pointer">
+                        </div>
                     </div>
                 </div>
 
-                <!-- Exclude Uchal Count -->
-                <div class="space-y-1.5">
-                    <label class="text-xs font-semibold text-slate-400">제외할 유찰 횟수</label>
-                    <div id="filter-uchal-container" class="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto p-1 bg-slate-950 border border-slate-900 rounded-lg">
-                        <!-- Dynamic checkboxes -->
+                <!-- Splitter Drag Handle -->
+                <div id="splitter" class="h-1 cursor-ns-resize flex items-center justify-center">
+                    <div class="w-8 h-1 bg-slate-700 rounded"></div>
+                </div>
+
+                <!-- 2. Bottom Cases List (Takes remaining height) -->
+                <div id="list-box" class="flex-1 flex flex-col overflow-hidden bg-slate-950">
+                    <div class="px-4 py-2 border-b border-slate-900 flex justify-between items-center bg-slate-900/30 text-xs">
+                        <span class="text-slate-400">결과: <span id="total-count" class="font-bold text-brand-400">0</span>건</span>
+                        <div class="flex items-center space-x-1.5">
+                            <select id="select-limit" class="bg-slate-900 border border-slate-800 text-[10px] rounded px-1 py-0.5 focus:outline-none">
+                                <option value="15" selected>15개씩</option>
+                                <option value="30">30개씩</option>
+                                <option value="50">50개씩</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Cases Grid List (Scrollable) -->
+                    <div id="cards-grid" class="flex-1 overflow-y-auto p-4 space-y-3">
+                        <!-- Dynamic items -->
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="px-4 py-2 bg-slate-900/40 border-t border-slate-900 flex justify-between items-center text-xs">
+                        <button id="btn-prev" class="px-2.5 py-1 bg-slate-900 border border-slate-800 text-slate-300 rounded hover:bg-slate-800 disabled:opacity-30 transition-colors">이전</button>
+                        <span class="text-slate-400">페이지 <span id="current-page" class="text-slate-200 font-bold">1</span></span>
+                        <button id="btn-next" class="px-2.5 py-1 bg-slate-900 border border-slate-800 text-slate-300 rounded hover:bg-slate-800 disabled:opacity-30 transition-colors">다음</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MY PAGE PANE (Hidden by default) -->
+            <div id="pane-mypage-container" class="hidden flex-1 flex flex-col overflow-y-auto p-4 space-y-6">
+                <!-- Saved Search Criteria -->
+                <div class="space-y-2.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-brand-400">나의 즐겨찾는 검색 조건</h3>
+                    <div id="mypage-searches" class="space-y-2">
+                        <!-- Dynamic lists of saved searches -->
+                        <div class="text-xs text-slate-500 text-center py-4 bg-slate-900/20 border border-slate-800 rounded-lg">저장된 검색 조건이 없습니다.</div>
                     </div>
                 </div>
 
-                <!-- Tenant Status Filter -->
-                <div class="space-y-1.5">
-                    <label class="text-xs font-semibold text-slate-400">임차인 권리분석 상태</label>
-                    <div class="space-y-1 bg-slate-950 p-2 rounded-lg border border-slate-900">
-                        <label class="flex items-center space-x-2 text-xs py-0.5 cursor-pointer">
-                            <input type="checkbox" name="tenant_status" value="안전" class="rounded border-slate-800 text-brand-500 focus:ring-brand-500 bg-slate-900">
-                            <span class="text-emerald-400 font-medium">🟢 안전 (인수금 없음)</span>
-                        </label>
-                        <label class="flex items-center space-x-2 text-xs py-0.5 cursor-pointer">
-                            <input type="checkbox" name="tenant_status" value="인수보증금있음" class="rounded border-slate-800 text-brand-500 focus:ring-brand-500 bg-slate-900">
-                            <span class="text-rose-400 font-medium">🔴 인수보증금 있음</span>
-                        </label>
-                        <label class="flex items-center space-x-2 text-xs py-0.5 cursor-pointer">
-                            <input type="checkbox" name="tenant_status" value="대항력미상" class="rounded border-slate-800 text-brand-500 focus:ring-brand-500 bg-slate-900">
-                            <span class="text-amber-400 font-medium">🟡 대항력 미상/주의</span>
-                        </label>
+                <!-- My Favorites Properties -->
+                <div class="space-y-2.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-brand-400">나의 관심 물건 리스트</h3>
+                    <div id="mypage-favorites" class="space-y-2 max-h-64 overflow-y-auto">
+                        <!-- Dynamic list of favorites -->
+                        <div class="text-xs text-slate-500 text-center py-4 bg-slate-900/20 border border-slate-800 rounded-lg">등록된 관심 물건이 없습니다.</div>
                     </div>
                 </div>
 
-                <!-- Eviction Difficulty (명도 난이도) -->
-                <div class="space-y-1.5">
-                    <label class="text-xs font-semibold text-slate-400">명도 난이도</label>
-                    <select id="filter-eviction" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-brand-500 transition-colors">
-                        <option value="">전체 난이도</option>
-                        <option value="1">매우 쉬움 (공실, 임차인 없음 등)</option>
-                        <option value="2">보통 (대항력 없는 임차인 등)</option>
-                        <option value="3">어려움 (진짜 대항력 임차인, 유치권 등)</option>
-                        <option value="4">매우 어려움 (미상 보증금 등)</option>
-                    </select>
+                <!-- My Recent Views -->
+                <div class="space-y-2.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-brand-400">나의 최근 조회 리스트</h3>
+                    <div id="mypage-recents" class="space-y-2 max-h-64 overflow-y-auto">
+                        <!-- Dynamic list of recent cases -->
+                        <div class="text-xs text-slate-500 text-center py-4 bg-slate-900/20 border border-slate-800 rounded-lg">최근에 조회한 물건이 없습니다.</div>
+                    </div>
                 </div>
 
-                <!-- Min Profit % (수익률 필터) -->
-                <div class="space-y-1.5">
-                    <label class="text-xs font-semibold text-slate-400 flex justify-between">
-                        <span>최소 안전마진 비율</span>
-                        <span id="label-profit" class="text-brand-400 font-bold">0%</span>
-                    </label>
-                    <input type="range" id="filter-profit" min="0" max="80" value="0" class="w-full accent-brand-500 bg-slate-900 h-1.5 rounded-lg cursor-pointer">
-                    <span class="text-[10px] text-slate-500 block leading-tight">(감정가 - 인수금 - 최저가) / 감정가 기준</span>
-                </div>
-            </div>
-
-            <!-- Apply Buttons -->
-            <div class="pt-3">
-                <button id="btn-apply" class="w-full bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 py-2.5 rounded-lg font-semibold text-white shadow-lg shadow-brand-500/20 active:scale-95 transition-all text-center">
-                    필터 적용하기
-                </button>
-            </div>
-        </aside>
-
-        <!-- Content Area -->
-        <section class="flex-1 flex flex-col bg-slate-950 overflow-hidden">
-            <!-- Summary stats bar -->
-            <div class="px-6 py-4 bg-slate-900/40 border-b border-slate-900 flex items-center justify-between">
-                <div>
-                    <h1 class="text-lg font-bold font-display tracking-wide text-white">경매 물건 모니터링</h1>
-                    <p class="text-xs text-slate-400"><span id="total-count" class="font-bold text-brand-400">0</span>개의 물건이 검색되었습니다.</p>
-                </div>
-                <div class="flex items-center space-x-2">
-                    <label class="text-xs text-slate-500">한 페이지당 표시:</label>
-                    <select id="select-limit" class="bg-slate-900 border border-slate-800 text-xs rounded px-2 py-1 focus:outline-none">
-                        <option value="12">12개</option>
-                        <option value="24" selected>24개</option>
-                        <option value="48">48개</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Cards Grid (Scrollable Container) -->
-            <div class="flex-1 overflow-y-auto p-6">
-                <!-- Loader -->
-                <div id="loader" class="hidden flex flex-col items-center justify-center py-20 space-y-4">
-                    <div class="w-12 h-12 border-4 border-brand-500/20 border-t-brand-500 rounded-full animate-spin"></div>
-                    <span class="text-sm text-slate-400 font-medium">데이터를 분석 및 로딩 중입니다...</span>
+                <!-- Demo Membership Card -->
+                <div class="bg-gradient-to-br from-brand-900/50 to-indigo-900/30 border border-brand-800 p-4 rounded-xl space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-200">결제 및 이용권 관리</span>
+                        <span class="bg-brand-600 text-white text-[9px] px-2 py-0.5 rounded-full font-bold">VIP 회원</span>
+                    </div>
+                    <div class="text-xs text-slate-400 space-y-1">
+                        <p>이용권 기간: <span class="text-slate-200 font-semibold">2026.07.17 ~ 2026.08.17</span></p>
+                        <p>남은 일수: <span class="text-emerald-400 font-bold">30일</span></p>
+                    </div>
+                    <button class="w-full bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs py-1.5 rounded border border-slate-800 font-medium transition-colors">결제 내역 및 관리</button>
                 </div>
 
-                <!-- Empty State -->
-                <div id="empty-state" class="hidden flex flex-col items-center justify-center py-20 text-slate-500">
-                    <svg class="w-16 h-16 mb-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    <p class="text-base font-medium">조건에 일치하는 경매 물건이 없습니다.</p>
-                    <p class="text-xs text-slate-600 mt-1">검색 필터를 재설정해 보세요.</p>
+                <!-- Account Management Demo Links -->
+                <div class="space-y-2 text-xs text-slate-400 border-t border-slate-900 pt-4">
+                    <button class="w-full text-left py-1.5 hover:text-white transition-colors flex items-center justify-between">
+                        <span>회원 정보 수정</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
+                    <button class="w-full text-left py-1.5 hover:text-rose-400 transition-colors flex items-center justify-between">
+                        <span>회원 탈퇴</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
                 </div>
-
-                <!-- Cards list -->
-                <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                    <!-- Dynamic cards will be appended here -->
-                </div>
-            </div>
-
-            <!-- Pagination Bar -->
-            <div class="px-6 py-4 bg-slate-900/30 border-t border-slate-900 flex items-center justify-between text-sm">
-                <button id="btn-prev" class="px-4 py-2 bg-slate-900 border border-slate-800 text-slate-300 rounded-lg hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors">이전</button>
-                <span class="text-slate-400 font-medium">페이지 <span id="current-page" class="text-slate-200">1</span></span>
-                <button id="btn-next" class="px-4 py-2 bg-slate-900 border border-slate-800 text-slate-300 rounded-lg hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors">다음</button>
             </div>
         </section>
 
-        <!-- Detailed View Panel (Slide over Modal) -->
-        <div id="detail-modal" class="hidden fixed inset-0 z-50 overflow-hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" id="modal-bg-close"></div>
+        <!-- Right Side Pane (Selected Case details - Competitor BM style) -->
+        <section id="right-pane" class="flex-1 bg-slate-950 flex flex-col overflow-y-auto">
+            
+            <!-- Empty detail view state -->
+            <div id="detail-empty" class="flex-1 flex flex-col items-center justify-center p-12 text-slate-500">
+                <div class="bg-slate-900 p-4 rounded-full mb-4">
+                    <svg class="w-10 h-10 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                    </svg>
+                </div>
+                <h3 class="text-base font-bold text-slate-300">사건이 선택되지 않았습니다</h3>
+                <p class="text-xs text-slate-600 mt-1">왼쪽 리스트에서 사건을 선택하시면 여기에 실시간으로 분석 정보가 로드됩니다.</p>
+            </div>
 
-            <div class="absolute inset-y-0 right-0 max-w-full flex pl-10">
-                <div class="w-screen max-w-4xl bg-darkcard border-l border-slate-800 flex flex-col h-full shadow-2xl">
-                    <!-- Modal Header -->
-                    <div class="px-6 py-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/80">
-                        <div>
-                            <div class="flex items-center space-x-2">
-                                <span id="detail-court" class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded font-medium">수원지방법원</span>
-                                <span id="detail-case-no" class="text-sm font-bold text-brand-400">2023타경1234</span>
-                                <span class="text-xs text-slate-400">물건번호 <span id="detail-item-no" class="font-bold text-slate-200">1</span>번</span>
-                            </div>
-                            <h2 class="text-lg font-bold text-white mt-1" id="detail-apt-name">아파트 이름 로딩 중...</h2>
+            <!-- Loader for detail -->
+            <div id="detail-loader" class="hidden flex-1 flex flex-col items-center justify-center p-12 space-y-4">
+                <div class="w-12 h-12 border-4 border-brand-500/20 border-t-brand-500 rounded-full animate-spin"></div>
+                <span class="text-xs text-slate-400">경매 데이터 및 권리관계 보고서를 읽는 중...</span>
+            </div>
+
+            <!-- Detail Content (Competitor BM layout) -->
+            <div id="detail-wrapper" class="hidden p-6 space-y-5">
+                
+                <!-- Competitor BM Header & Table block -->
+                <div class="bg-darkcard border border-slate-800/80 rounded-xl p-5 shadow-xl space-y-4">
+                    
+                    <!-- Title Bar -->
+                    <div class="flex flex-col md:flex-row md:items-center justify-between pb-3.5 border-b border-slate-800 gap-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="bm-case-no" class="text-lg font-bold text-blue-400 font-display">2025타경13480</span>
+                            <span id="bm-court" class="text-xs font-semibold text-blue-300 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded">*서울남부지방법원 본원</span>
+                            <span id="bm-date" class="text-xs font-semibold text-slate-300">*매각기일: 2026.07.08 (10:00)</span>
+                            <span id="bm-department" class="text-xs text-slate-400">*경매 13계</span>
                         </div>
-                        <button id="btn-close-modal" class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        <!-- Favorite star button -->
+                        <button id="btn-toggle-favorite" class="flex items-center space-x-1.5 px-3 py-1 bg-slate-900 border border-slate-800 rounded hover:border-brand-500 transition-colors text-xs font-semibold">
+                            <svg id="favorite-star" class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.907c.961 0 1.36 1.253.588 1.81l-3.97 2.883a1 1 0 00-.364 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.971-2.883a1 1 0 00-1.176 0l-3.97 2.883c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.364-1.118L2.98 10.12c-.773-.557-.375-1.81.587-1.81H8.3a1 1 0 00.95-.69l1.52-4.674z"></path></svg>
+                            <span id="favorite-text">관심 물건 등록</span>
                         </button>
                     </div>
 
-                    <!-- Modal Body (Scrollable) -->
-                    <div class="flex-1 overflow-y-auto p-6 space-y-6" id="detail-content">
-                        <!-- Dynamic content loading via app.js -->
+                    <!-- Grid Layout Table (Competitor BM Replica) -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-slate-300 bm-table border-collapse">
+                            <tbody>
+                                <tr>
+                                    <th class="w-24 text-slate-500 font-medium">소재지</th>
+                                    <td id="bm-address-full" colspan="2" class="font-medium text-slate-200">서울특별시 양천구 신정동 ...</td>
+                                    <th class="w-24 text-slate-500 font-medium">감정가</th>
+                                    <td id="bm-appraisal" class="font-bold text-slate-200">410,000,000원</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-slate-500 font-medium">도로명 주소</th>
+                                    <td id="bm-address-road" colspan="2" class="text-slate-400">서울특별시 양천구 ...</td>
+                                    <th class="text-slate-500 font-medium">최저가</th>
+                                    <td class="font-bold text-white">
+                                        <div id="bm-min-price">410,000,000원</div>
+                                        <div id="bm-min-price-pct" class="text-[10px] text-brand-400 font-medium">(100% 최저가)</div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th class="text-slate-500 font-medium">물건종별</th>
+                                    <td id="bm-item-type" class="text-slate-200">다세대(빌라)</td>
+                                    <td rowspan="6" class="p-0 border border-slate-800 w-[240px] bg-slate-950/20">
+                                        <!-- Miniature history subtable -->
+                                        <div class="h-full flex flex-col justify-between">
+                                            <div class="bg-slate-900 px-2 py-1.5 font-bold text-[10px] text-slate-400 border-b border-slate-800">기일 내역</div>
+                                            <div class="overflow-y-auto max-h-36">
+                                                <table class="w-full text-[10px] text-slate-400">
+                                                    <thead class="bg-slate-950">
+                                                        <tr class="border-b border-slate-900">
+                                                            <th class="p-1 text-left">회차</th>
+                                                            <th class="p-1 text-left">기일</th>
+                                                            <th class="p-1 text-left">최저가격</th>
+                                                            <th class="p-1 text-left">결과</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="bm-history-tbody">
+                                                        <!-- Dynamic list -->
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <th class="text-slate-500 font-medium">보증금</th>
+                                    <td id="bm-deposit" class="font-bold text-slate-300">41,000,000원</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-slate-500 font-medium">대지권</th>
+                                    <td id="bm-land-area" class="text-slate-300">18.6㎡ (5.63평)</td>
+                                    <th class="text-slate-500 font-medium">소유자</th>
+                                    <td id="bm-owner" class="text-slate-300">문지우</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-slate-500 font-medium">건물면적</th>
+                                    <td id="bm-building-area" class="text-slate-300">29.65㎡ (8.97평)</td>
+                                    <th class="text-slate-500 font-medium">채무자</th>
+                                    <td id="bm-debtor" class="text-slate-300">문지우</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-slate-500 font-medium">매각물건</th>
+                                    <td id="bm-sale-type" class="text-slate-300">토지·건물 일괄매각</td>
+                                    <th class="text-slate-500 font-medium">채권자</th>
+                                    <td id="bm-creditor" class="text-slate-300">주택도시보증공사</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-slate-500 font-medium">개시결정</th>
+                                    <td id="bm-commencement-date" class="text-slate-300">2025-11-24</td>
+                                    <th class="text-slate-500 font-medium">청구금액</th>
+                                    <td id="bm-claim-amount" class="text-slate-300">300,000,000원</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-slate-500 font-medium">사건명</th>
+                                    <td id="bm-case-name" class="text-slate-300">부동산강제경매</td>
+                                    <th class="text-slate-500 font-medium">배당요구종기</th>
+                                    <td id="bm-dividend-date" class="text-slate-300 font-bold text-brand-300">2026.04.15</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Images Gallery Section -->
+                    <div class="space-y-2">
+                        <div class="grid grid-cols-3 gap-2" id="bm-images-grid">
+                            <!-- Dynamic images -->
+                        </div>
+                        <button id="btn-toggle-gallery" class="w-full bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors">
+                            <span>사진 펼쳐보기</span>
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        <div id="bm-gallery-expanded" class="hidden grid grid-cols-2 md:grid-cols-3 gap-3 p-3 bg-slate-950 border border-slate-900 rounded-lg">
+                            <!-- Large images will load here -->
+                        </div>
                     </div>
                 </div>
+
+                <!-- Accordion 1: 지도 (접고 펼칠 수 있는 구조) -->
+                <div class="bg-darkcard border border-slate-800/80 rounded-xl overflow-hidden shadow-xl">
+                    <button class="w-full px-5 py-3.5 flex items-center justify-between font-bold text-sm bg-slate-900/40 text-amber-400 hover:bg-slate-900/60 transition-colors accordion-btn" data-target="accordion-map">
+                        <span class="flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
+                            <span>지도 및 위치 정보 (펼쳐보기)</span>
+                        </span>
+                        <svg class="w-4 h-4 transition-transform duration-300 transform rotate-180 arrow-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="accordion-map" class="p-5 border-t border-slate-800 bg-slate-950/20 space-y-3">
+                        <div class="w-full h-64 bg-slate-900 border border-slate-800 rounded-lg relative flex items-center justify-center overflow-hidden">
+                            <!-- Demo map visual placeholder -->
+                            <div class="absolute inset-0 bg-gradient-to-tr from-brand-900/10 to-indigo-900/10 z-0"></div>
+                            <svg class="w-12 h-12 text-slate-800 z-10 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                            <span class="text-xs text-slate-500 absolute bottom-3 z-10 font-medium">카카오/네이버 지도 연동 영역 (로컬 데모)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Accordion 2: 가치분석 (보증금 인수 밸류체인 다이어그램) -->
+                <div class="bg-darkcard border border-slate-800/80 rounded-xl overflow-hidden shadow-xl">
+                    <button class="w-full px-5 py-3.5 flex items-center justify-between font-bold text-sm bg-slate-900/40 text-brand-400 hover:bg-slate-900/60 transition-colors accordion-btn" data-target="accordion-valuation">
+                        <span class="flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                            <span>권리 및 가치 분석 보고서</span>
+                        </span>
+                        <svg class="w-4 h-4 transition-transform duration-300 transform rotate-180 arrow-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="accordion-valuation" class="p-5 border-t border-slate-800 bg-slate-950/20 space-y-4">
+                        
+                        <!-- Analysis alert banner -->
+                        <div id="val-alert-container"></div>
+
+                        <!-- Deposit Value-Chain Flow Diagram -->
+                        <div class="bg-slate-900/50 border border-slate-900 p-4 rounded-xl space-y-4">
+                            <h4 class="text-xs font-semibold text-slate-400 flex items-center"><svg class="w-3.5 h-3.5 mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>보증금 반환/인수 흐름 시각화</h4>
+                            <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 text-center text-xs relative">
+                                
+                                <!-- Box 1: Total Deposit -->
+                                <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 flex-1 flex flex-col justify-center space-y-1">
+                                    <span class="text-slate-500 text-[10px]">총 임차보증금</span>
+                                    <span id="flow-total-deposit" class="font-bold text-slate-200">0원</span>
+                                </div>
+
+                                <!-- Arrow -->
+                                <div class="flex items-center justify-center text-slate-700 font-bold shrink-0 self-center rotate-90 md:rotate-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                                </div>
+
+                                <!-- Box 2: Dividend amount -->
+                                <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 flex-1 flex flex-col justify-center space-y-1">
+                                    <span class="text-emerald-500/80 text-[10px]">(-) 법원 배당 금액</span>
+                                    <span id="flow-dividend-received" class="font-bold text-emerald-400">0원</span>
+                                </div>
+
+                                <!-- Arrow -->
+                                <div class="flex items-center justify-center text-slate-700 font-bold shrink-0 self-center rotate-90 md:rotate-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                                </div>
+
+                                <!-- Box 3: Assumed amount (Final cost) -->
+                                <div id="flow-assumed-box" class="border p-3 rounded-lg flex-1 flex flex-col justify-center space-y-1">
+                                    <span class="text-[10px] font-semibold" id="flow-assumed-label">(=) 낙찰자 최종 인수금</span>
+                                    <span id="flow-assumed-deposit" class="font-bold text-lg">0원</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Price calculation summary -->
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                            <div class="bg-slate-900/30 border border-slate-900 p-3 rounded-lg"><span class="text-slate-500 block">감정평가액</span><span id="val-appraisal" class="font-bold text-slate-200">0원</span></div>
+                            <div class="bg-slate-900/30 border border-slate-900 p-3 rounded-lg"><span class="text-slate-500 block">최저매각가</span><span id="val-min-price" class="font-bold text-slate-200">0원</span></div>
+                            <div class="bg-slate-900/30 border border-slate-900 p-3 rounded-lg"><span class="text-slate-500 block">예상 인수액</span><span id="val-assumed" class="font-bold text-rose-400">0원</span></div>
+                            <div class="bg-brand-900/10 border border-brand-800/30 p-3 rounded-lg"><span class="text-brand-400 block font-semibold">실제 매수 원가</span><span id="val-net-cost" class="font-bold text-brand-300">0원</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Accordion 3: 임차인 현황 -->
+                <div class="bg-darkcard border border-slate-800/80 rounded-xl overflow-hidden shadow-xl">
+                    <button class="w-full px-5 py-3.5 flex items-center justify-between font-bold text-sm bg-slate-900/40 text-slate-300 hover:bg-slate-900/60 transition-colors accordion-btn" data-target="accordion-tenants">
+                        <span class="flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                            <span>임차인 현황 및 권리 관계</span>
+                        </span>
+                        <svg class="w-4 h-4 transition-transform duration-300 transform rotate-180 arrow-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="accordion-tenants" class="p-5 border-t border-slate-800 bg-slate-950/20">
+                        <div class="overflow-x-auto border border-slate-900 rounded-lg bg-slate-950">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-900 text-slate-400 font-bold border-b border-slate-800">
+                                        <th class="py-2.5 px-3">임차인명</th>
+                                        <th class="py-2.5 px-3">점유 부분</th>
+                                        <th class="py-2.5 px-3">임차보증금</th>
+                                        <th class="py-2.5 px-3">차임 (월세)</th>
+                                        <th class="py-2.5 px-3">전입일자</th>
+                                        <th class="py-2.5 px-3">확정일자</th>
+                                        <th class="py-2.5 px-3">배당요구일</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tenants-tbody">
+                                    <!-- Dynamic rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Accordion 4: 매각물건명세서 정보 -->
+                <div class="bg-darkcard border border-slate-800/80 rounded-xl overflow-hidden shadow-xl">
+                    <button class="w-full px-5 py-3.5 flex items-center justify-between font-bold text-sm bg-slate-900/40 text-slate-300 hover:bg-slate-900/60 transition-colors accordion-btn" data-target="accordion-spec">
+                        <span class="flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            <span>매각물건명세서 핵심 요약</span>
+                        </span>
+                        <svg class="w-4 h-4 transition-transform duration-300 transform rotate-180 arrow-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="accordion-spec" class="p-5 border-t border-slate-800 bg-slate-950/20" id="spec-content">
+                        <!-- Dynamic details -->
+                    </div>
+                </div>
+
+                <!-- Accordion 5: 시장 정보 (아파트일 경우 실거래가 정보 - TBD) -->
+                <div class="bg-darkcard border border-slate-800/80 rounded-xl overflow-hidden shadow-xl">
+                    <button class="w-full px-5 py-3.5 flex items-center justify-between font-bold text-sm bg-slate-900/40 text-slate-400 hover:bg-slate-900/60 transition-colors accordion-btn" data-target="accordion-market">
+                        <span class="flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                            <span>아파트 실거래가 및 시장 분석 정보 (TBD)</span>
+                        </span>
+                        <svg class="w-4 h-4 transition-transform duration-300 transform rotate-180 arrow-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="accordion-market" class="p-5 border-t border-slate-800 bg-slate-950/20 text-xs text-slate-500">
+                        <div class="border border-dashed border-slate-800 rounded-lg p-6 text-center">
+                            아파트 실거래가 차트 및 주변 시세 트렌드 연동 기능 준비 중입니다. (To Be Decided)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Accordion 6: 상세 내역 및 요약 -->
+                <div class="bg-darkcard border border-slate-800/80 rounded-xl overflow-hidden shadow-xl">
+                    <button class="w-full px-5 py-3.5 flex items-center justify-between font-bold text-sm bg-slate-900/40 text-slate-300 hover:bg-slate-900/60 transition-colors accordion-btn" data-target="accordion-details">
+                        <span class="flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path></svg>
+                            <span>사건 상세내역 및 감정평가 요항표 요약</span>
+                        </span>
+                        <svg class="w-4 h-4 transition-transform duration-300 transform rotate-180 arrow-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="accordion-details" class="p-5 border-t border-slate-800 bg-slate-950/20 space-y-4 text-xs">
+                        <div class="space-y-1.5">
+                            <span class="text-slate-500 block font-semibold">감정평가요항 요약</span>
+                            <p id="val-appraisal-summary" class="text-slate-300 whitespace-pre-line leading-relaxed bg-slate-900/40 border border-slate-900 p-3 rounded-lg">-</p>
+                        </div>
+                        <div class="space-y-1.5 border-t border-slate-800/50 pt-3">
+                            <span class="text-slate-500 block font-semibold">목록 상세 내역</span>
+                            <p id="val-detail-info" class="text-slate-300 whitespace-pre-line leading-relaxed bg-slate-900/40 border border-slate-900 p-3 rounded-lg">-</p>
+                        </div>
+                    </div>
+                </div>
+
             </div>
-        </div>
+        </section>
+
     </main>
 
     <!-- App JS -->

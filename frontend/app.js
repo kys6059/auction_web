@@ -1,38 +1,59 @@
 // Global State
 let currentPage = 1;
-let currentLimit = 24;
+let currentLimit = 15;
 let totalCases = 0;
 let apiBaseUrl = window.location.protocol === 'file:' ? 'http://localhost:8000' : ''; // 접속 프로토콜에 맞춰 동적 할당
+let selectedCourt = null;
+let selectedCaseNo = null;
+let selectedItemNo = null;
+let currentCaseDetail = null;
 
-// DOM Elements
+// DOM Elements - Navigation
+const tabSearch = document.getElementById('tab-search');
+const tabMypage = document.getElementById('tab-mypage');
+const paneSearchContainer = document.getElementById('pane-search-container');
+const paneMypageContainer = document.getElementById('pane-mypage-container');
+
+// DOM Elements - Splitter
+const filterBox = document.getElementById('filter-box');
+const splitter = document.getElementById('splitter');
+
+// DOM Elements - Filters
 const selectCourt = document.getElementById('filter-court');
 const selectItemType = document.getElementById('filter-item-type');
 const selectSido = document.getElementById('filter-sido');
-const containerUchal = document.getElementById('filter-uchal-container');
 const inputSearch = document.getElementById('filter-search');
 const inputStartDate = document.getElementById('filter-start-date');
 const inputEndDate = document.getElementById('filter-end-date');
 const selectEviction = document.getElementById('filter-eviction');
 const rangeProfit = document.getElementById('filter-profit');
 const labelProfit = document.getElementById('label-profit');
-
-const btnApply = document.getElementById('btn-apply');
 const btnReset = document.getElementById('btn-reset');
+const btnApply = document.getElementById('btn-apply');
+const btnSaveSearch = document.getElementById('btn-save-search');
+
+// DOM Elements - List & Pagination
+const cardsGrid = document.getElementById('cards-grid');
+const labelTotalCount = document.getElementById('total-count');
 const btnPrev = document.getElementById('btn-prev');
 const btnNext = document.getElementById('btn-next');
 const labelCurrentPage = document.getElementById('current-page');
 const selectLimit = document.getElementById('select-limit');
 
-const cardsGrid = document.getElementById('cards-grid');
-const loader = document.getElementById('loader');
-const emptyState = document.getElementById('empty-state');
-const labelTotalCount = document.getElementById('total-count');
+// DOM Elements - Detail Panel (BM Replica)
+const detailEmpty = document.getElementById('detail-empty');
+const detailLoader = document.getElementById('detail-loader');
+const detailWrapper = document.getElementById('detail-wrapper');
+const btnToggleFavorite = document.getElementById('btn-toggle-favorite');
+const favoriteStar = document.getElementById('favorite-star');
+const favoriteText = document.getElementById('favorite-text');
 
-const detailModal = document.getElementById('detail-modal');
-const btnCloseModal = document.getElementById('btn-close-modal');
-const modalBgClose = document.getElementById('modal-bg-close');
+// DOM Elements - My Page Items
+const mypageSearches = document.getElementById('mypage-searches');
+const mypageFavorites = document.getElementById('mypage-favorites');
+const mypageRecents = document.getElementById('mypage-recents');
 
-// Utility Functions
+// --- Helper Functions ---
 function formatMoney(value) {
     if (!value || isNaN(value)) return '0원';
     value = parseInt(value);
@@ -52,50 +73,164 @@ function formatMoney(value) {
 
 function formatDate(dateStr) {
     if (!dateStr) return '-';
-    // 2026.06.16 -> 2026년 06월 16일
-    return dateStr.replace(/(\d{4})[-.](\d{2})[-.](\d{2})/, '$1년 $2월 $3일');
+    return dateStr.replace(/(\d{4})[-.](\d{2})[-.](\d{2})/, '$1-$2-$3');
 }
 
-function getEvictionDifficultyBadge(difficulty) {
-    const badges = {
-        1: '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">🟢 쉬움 (공실/인도)</span>',
-        2: '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">🔵 보통 (소멸임차)</span>',
-        3: '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">🟡 주의 (대항력유)</span>',
-        4: '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">🔴 경고 (인수보증금)</span>'
+function getEvictionDifficultyText(difficulty) {
+    const texts = {
+        1: '🟢 쉬움 (공실/인도)',
+        2: '🔵 보통 (소멸임차)',
+        3: '🟡 주의 (대항력유)',
+        4: '🔴 경고 (인수금유)'
     };
-    return badges[difficulty] || badges[2];
+    return texts[difficulty] || texts[2];
 }
 
 function getTenantStatusBadge(status) {
     const badges = {
-        '안전': '<span class="px-2 py-0.5 rounded text-xs font-medium bg-emerald-500/20 text-emerald-400">안전 (인수금없음)</span>',
-        '인수보증금있음': '<span class="px-2 py-0.5 rounded text-xs font-medium bg-rose-500/20 text-rose-400">인수보증금 존재</span>',
-        '대항력미상': '<span class="px-2 py-0.5 rounded text-xs font-medium bg-amber-500/20 text-amber-400">대항력 미상</span>'
+        '안전': '<span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] px-2 py-0.5 rounded font-bold">🟢 안전 (인수금 없음)</span>',
+        '인수보증금있음': '<span class="bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] px-2 py-0.5 rounded font-bold">🔴 인수보증금 있음</span>',
+        '대항력미상': '<span class="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded font-bold">🟡 대항력 미상</span>'
     };
-    return badges[status] || '<span class="px-2 py-0.5 rounded text-xs font-medium bg-slate-800 text-slate-400">미분석</span>';
+    return badges[status] || '<span class="bg-slate-800 text-slate-400 text-[10px] px-2 py-0.5 rounded">미분석</span>';
 }
 
-// App Initialization
+// --- App Initialization ---
 async function init() {
-    registerEvents();
+    registerNavigationEvents();
+    registerSplitterEvents();
+    registerAccordionEvents();
+    registerFilterEvents();
+    registerFavoriteEvents();
+    
     await loadFilters();
     loadCases();
+    renderMypageLists();
 }
 
-function registerEvents() {
-    btnApply.addEventListener('click', () => {
+// --- Event Registrations ---
+
+// 1. Navigation Tabs
+function registerNavigationEvents() {
+    tabSearch.addEventListener('click', () => {
+        tabSearch.className = "px-4 py-1.5 rounded-md text-xs font-semibold bg-brand-600 text-white transition-all";
+        tabMypage.className = "px-4 py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition-all";
+        paneSearchContainer.classList.remove('hidden');
+        paneMypageContainer.classList.add('hidden');
+    });
+
+    tabMypage.addEventListener('click', () => {
+        tabMypage.className = "px-4 py-1.5 rounded-md text-xs font-semibold bg-brand-600 text-white transition-all";
+        tabSearch.className = "px-4 py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition-all";
+        paneSearchContainer.classList.add('hidden');
+        paneMypageContainer.classList.remove('hidden');
+        renderMypageLists();
+    });
+}
+
+// 2. Drag Splitter (Adjust height of filter box)
+function registerSplitterEvents() {
+    let isDragging = false;
+    
+    splitter.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        splitter.classList.add('active');
+        document.body.style.cursor = 'ns-resize';
+        document.body.style.userSelect = 'none';
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        
+        const mainRect = document.querySelector('main').getBoundingClientRect();
+        const relativeY = e.clientY - mainRect.top;
+        
+        // Boundaries
+        const minHeight = 150;
+        const maxHeight = 500;
+        
+        let newHeight = relativeY;
+        if (newHeight < minHeight) newHeight = minHeight;
+        if (newHeight > maxHeight) newHeight = maxHeight;
+        
+        filterBox.style.height = `${newHeight}px`;
+    });
+
+    document.addEventListener('mouseup', () => {
+        if (isDragging) {
+            isDragging = false;
+            splitter.classList.remove('active');
+            document.body.style.cursor = 'default';
+            document.body.style.userSelect = 'auto';
+        }
+    });
+}
+
+// 3. Accordions (Collapse & Expand)
+function registerAccordionEvents() {
+    document.querySelectorAll('.accordion-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-target');
+            const target = document.getElementById(targetId);
+            const arrow = btn.querySelector('.arrow-icon');
+            
+            if (target.classList.contains('hidden')) {
+                target.classList.remove('hidden');
+                arrow.classList.add('rotate-180');
+            } else {
+                target.classList.add('hidden');
+                arrow.classList.remove('rotate-180');
+            }
+        });
+    });
+}
+
+// 4. Filters & Searching
+function registerFilterEvents() {
+    // Realtime search text input keypress trigger search
+    inputSearch.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            currentPage = 1;
+            loadCases();
+        }
+    });
+
+    // Option triggers
+    selectCourt.addEventListener('change', () => { currentPage = 1; loadCases(); });
+    selectItemType.addEventListener('change', () => { currentPage = 1; loadCases(); });
+    selectSido.addEventListener('change', () => { currentPage = 1; loadCases(); });
+    selectEviction.addEventListener('change', () => { currentPage = 1; loadCases(); });
+
+    rangeProfit.addEventListener('input', (e) => {
+        labelProfit.textContent = `${e.target.value}%`;
+    });
+    rangeProfit.addEventListener('change', () => {
         currentPage = 1;
         loadCases();
     });
-    btnReset.addEventListener('click', resetFilters);
-    
+
+    btnReset.addEventListener('click', () => {
+        inputSearch.value = '';
+        selectCourt.value = '';
+        selectItemType.value = '';
+        selectSido.value = '';
+        inputStartDate.value = '';
+        inputEndDate.value = '';
+        selectEviction.value = '';
+        rangeProfit.value = 0;
+        labelProfit.textContent = '0%';
+        currentPage = 1;
+        loadCases();
+    });
+
+    // Pagination trigger
     btnPrev.addEventListener('click', () => {
         if (currentPage > 1) {
             currentPage--;
             loadCases();
         }
     });
-    
+
     btnNext.addEventListener('click', () => {
         currentPage++;
         loadCases();
@@ -107,496 +242,595 @@ function registerEvents() {
         loadCases();
     });
 
-    rangeProfit.addEventListener('input', (e) => {
-        labelProfit.textContent = `${e.target.value}%`;
+    // Save Search Query to LocalStorage
+    btnSaveSearch.addEventListener('click', () => {
+        const queryLabel = inputSearch.value.trim() || `${selectCourt.value || '전체법원'} - ${selectItemType.value || '전체종류'}`;
+        const queryObj = {
+            search: inputSearch.value.trim(),
+            court: selectCourt.value,
+            item_type: selectItemType.value,
+            sido: selectSido.value,
+            start_date: inputStartDate.value,
+            end_date: inputEndDate.value,
+            eviction: selectEviction.value,
+            profit: rangeProfit.value
+        };
+        
+        let searches = JSON.parse(localStorage.getItem('saved_searches') || '[]');
+        searches.push({ label: queryLabel, date: new Date().toLocaleDateString(), params: queryObj });
+        localStorage.setItem('saved_searches', JSON.stringify(searches));
+        alert('현재 검색 조건이 마이페이지에 저장되었습니다.');
+        renderMypageLists();
     });
-
-    btnCloseModal.addEventListener('click', closeModal);
-    modalBgClose.addEventListener('click', closeModal);
 }
 
-// Reset Filters
-function resetFilters() {
-    inputSearch.value = '';
-    selectCourt.value = '';
-    selectItemType.value = '';
-    selectSido.value = '';
-    inputStartDate.value = '';
-    inputEndDate.value = '';
-    selectEviction.value = '';
-    rangeProfit.value = 0;
-    labelProfit.textContent = '0%';
-
-    // Uncheck Uchal checkboxes
-    const uchalChecks = containerUchal.querySelectorAll('input[type="checkbox"]');
-    uchalChecks.forEach(cb => cb.checked = false);
-
-    // Uncheck Tenant status
-    const tenantChecks = document.querySelectorAll('input[name="tenant_status"]');
-    tenantChecks.forEach(cb => cb.checked = false);
-
-    currentPage = 1;
-    loadCases();
-}
-
-// Load Filters Metadata
+// --- Load Metadata Filter Options ---
 async function loadFilters() {
     try {
         const response = await fetch(`${apiBaseUrl}/api/filters`);
         const data = await response.json();
         
-        // Courts
         data.courts.forEach(court => {
             const opt = document.createElement('option');
-            opt.value = court;
-            opt.textContent = court;
+            opt.value = court; opt.textContent = court;
             selectCourt.appendChild(opt);
         });
-
-        // Item Types
         data.item_types.forEach(type => {
             const opt = document.createElement('option');
-            opt.value = type;
-            opt.textContent = type;
+            opt.value = type; opt.textContent = type;
             selectItemType.appendChild(opt);
         });
-
-        // Sidos
         data.sidos.forEach(sido => {
             const opt = document.createElement('option');
-            opt.value = sido;
-            opt.textContent = sido;
+            opt.value = sido; opt.textContent = sido;
             selectSido.appendChild(opt);
         });
-
-        // Uchal counts checkboxes
-        data.uchal_counts.forEach(u => {
-            const label = document.createElement('label');
-            label.className = 'flex items-center space-x-2 text-xs py-0.5 cursor-pointer text-slate-300';
-            label.innerHTML = `
-                <input type="checkbox" name="exclude_uchal" value="${u}" class="rounded border-slate-800 text-brand-500 focus:ring-brand-500 bg-slate-900">
-                <span>${u}</span>
-            `;
-            containerUchal.appendChild(label);
-        });
-
     } catch (e) {
         console.error("Error loading filters", e);
     }
 }
 
-// Gather query parameters from UI
-function getQueryString() {
-    const params = new URLSearchParams();
-    params.append('page', currentPage);
-    params.append('limit', currentLimit);
-
-    if (inputSearch.value.trim()) params.append('search', inputSearch.value.trim());
-    if (selectCourt.value) params.append('court', selectCourt.value);
-    if (selectItemType.value) params.append('item_type', selectItemType.value);
-    if (selectSido.value) params.append('sido', selectSido.value);
-    if (inputStartDate.value) params.append('start_date', inputStartDate.value);
-    if (inputEndDate.value) params.append('end_date', inputEndDate.value);
-    if (selectEviction.value) params.append('eviction_difficulty', selectEviction.value);
-    
-    if (parseInt(rangeProfit.value) > 0) {
-        params.append('min_profit_pct', rangeProfit.value);
-    }
-
-    // Multiple Exclude Uchal
-    const uchalChecks = containerUchal.querySelectorAll('input[name="exclude_uchal"]:checked');
-    uchalChecks.forEach(cb => params.append('exclude_uchal', cb.value));
-
-    // Multiple Tenant Status
-    const tenantChecks = document.querySelectorAll('input[name="tenant_status"]:checked');
-    tenantChecks.forEach(cb => params.append('tenant_status', cb.value));
-
-    return params.toString();
-}
-
-// Load Cases
+// --- Load Cases to List (Left Pane) ---
 async function loadCases() {
-    cardsGrid.innerHTML = '';
-    loader.classList.remove('hidden');
-    emptyState.classList.add('hidden');
+    cardsGrid.innerHTML = `
+        <div class="flex justify-center items-center py-10">
+            <div class="w-6 h-6 border-2 border-brand-500/20 border-t-brand-500 rounded-full animate-spin"></div>
+        </div>
+    `;
     
     try {
-        const query = getQueryString();
-        const response = await fetch(`${apiBaseUrl}/api/cases?${query}`);
+        const queryParams = new URLSearchParams({
+            page: currentPage,
+            limit: currentLimit
+        });
+
+        if (inputSearch.value.trim()) queryParams.append('search', inputSearch.value.trim());
+        if (selectCourt.value) queryParams.append('court', selectCourt.value);
+        if (selectItemType.value) queryParams.append('item_type', selectItemType.value);
+        if (selectSido.value) queryParams.append('sido', selectSido.value);
+        if (inputStartDate.value) queryParams.append('start_date', inputStartDate.value);
+        if (inputEndDate.value) queryParams.append('end_date', inputEndDate.value);
+        if (selectEviction.value) queryParams.append('eviction_difficulty', selectEviction.value);
+        if (parseInt(rangeProfit.value) > 0) queryParams.append('min_profit_pct', rangeProfit.value);
+
+        const response = await fetch(`${apiBaseUrl}/api/cases?${queryParams.toString()}`);
         const data = await response.json();
         
-        loader.classList.add('hidden');
         totalCases = data.total_count;
         labelTotalCount.textContent = totalCases;
         labelCurrentPage.textContent = currentPage;
+        cardsGrid.innerHTML = '';
 
         if (!data.cases || data.cases.length === 0) {
-            emptyState.classList.remove('hidden');
+            cardsGrid.innerHTML = `<div class="text-xs text-slate-500 text-center py-10">조건에 일치하는 경매 사건이 없습니다.</div>`;
             btnPrev.disabled = true;
             btnNext.disabled = true;
             return;
         }
 
-        renderCards(data.cases);
+        renderListItems(data.cases);
         
         btnPrev.disabled = currentPage === 1;
         btnNext.disabled = !data.has_more;
 
     } catch (e) {
-        loader.classList.add('hidden');
-        emptyState.classList.remove('hidden');
+        cardsGrid.innerHTML = `<div class="text-xs text-rose-400 text-center py-10">목록을 로딩하지 못했습니다.</div>`;
         console.error("Error loading cases", e);
     }
 }
 
-// Render Cards to Grid
-function renderCards(cases) {
+// --- Render List Items in Left Pane ---
+function renderListItems(cases) {
     cases.forEach(c => {
-        const card = document.createElement('div');
-        card.className = 'glass-card rounded-2xl overflow-hidden shadow-xl cursor-pointer flex flex-col h-full';
+        const item = document.createElement('div');
+        item.className = 'p-3 bg-slate-900/60 border border-slate-900 hover:border-brand-500/50 hover:bg-slate-900 rounded-xl cursor-pointer transition-all flex justify-between items-start gap-3';
         
-        // Image URL mapping
-        let imgUrl = 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80'; // fallback
-        if (c.court_name && c.case_no) {
-            const yearMatch = c.case_no.match(/^(\d{4})/);
-            if (yearMatch) {
-                const year = yearMatch[1];
-                const filename = `${c.case_no}_${c.item_no || 1}.jpg`;
-                imgUrl = `${apiBaseUrl}/images/${encodeURIComponent(c.court_name)}/${year}/${encodeURIComponent(filename)}`;
-            }
-        }
-
         const safetyBadge = getTenantStatusBadge(c.tenant_status);
-        const difficultyBadge = getEvictionDifficultyBadge(c.eviction_difficulty || 1);
+        const difficultyText = getEvictionDifficultyText(c.eviction_difficulty || 1);
 
-        // Calculate current profit if appraisal > 0
-        let profitHtml = '';
-        if (c.appraisal_value > 0 && c.tenant_status !== '대항력미상') {
-            const assumed = c.total_assumed_deposit || 0;
-            const profit = ((c.appraisal_value - assumed - c.min_bid_price) / c.appraisal_value) * 100;
-            if (profit > 0) {
-                profitHtml = `<span class="bg-indigo-500/10 text-indigo-400 text-xs px-2 py-0.5 rounded font-bold border border-indigo-500/20">수익률 ${Math.round(profit)}%</span>`;
-            }
+        // Check if selected to apply active border
+        if (selectedCourt === c.court_name && selectedCaseNo === c.case_no && selectedItemNo === c.item_no) {
+            item.classList.add('border-brand-500', 'bg-slate-900');
         }
 
-        card.innerHTML = `
-            <div class="relative h-48 bg-slate-900 overflow-hidden group">
-                <img src="${imgUrl}" alt="대표 이미지" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80'">
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent"></div>
-                <div class="absolute top-3 left-3 flex flex-col space-y-1.5 z-10">
-                    ${safetyBadge}
+        item.innerHTML = `
+            <div class="space-y-1.5 flex-1 min-w-0">
+                <div class="flex items-center space-x-1.5">
+                    <span class="text-[10px] text-brand-300 font-bold bg-brand-500/10 px-1.5 py-0.5 rounded font-display">${c.case_no} [${c.item_no}]</span>
+                    <span class="text-[10px] text-slate-400 font-semibold truncate">${c.court_name}</span>
                 </div>
-                <div class="absolute top-3 right-3 z-10">
-                    <span class="bg-slate-900/80 border border-slate-700/50 backdrop-blur text-xs font-semibold px-2.5 py-0.5 rounded-full text-brand-300">${c.uchal_count || '신건'}</span>
-                </div>
-                <div class="absolute bottom-3 left-3 right-3 z-10 flex justify-between items-end">
-                    <span class="text-xs font-bold text-slate-300 bg-slate-950/70 border border-slate-800 px-2 py-0.5 rounded">${c.court_name}</span>
-                    <span class="text-xs font-bold text-brand-300 font-display">${c.case_no} [${c.item_no}]</span>
+                <h4 class="text-xs font-bold text-slate-200 truncate">${c.apt_name || c.item_type || '경매 물건'}</h4>
+                <div class="flex justify-between text-[11px] text-slate-400">
+                    <span>최저가: <strong class="text-white">${formatMoney(c.min_bid_price)}</strong></span>
+                    <span class="text-slate-500">감정: ${formatMoney(c.appraisal_value)}</span>
                 </div>
             </div>
-            
-            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
-                <div class="space-y-2">
-                    <h3 class="text-sm font-bold text-slate-100 hover:text-brand-400 transition-colors line-clamp-1">${c.apt_name || c.item_type || '아파트'}</h3>
-                    <p class="text-xs text-slate-400 line-clamp-1"><svg class="w-3.5 h-3.5 inline mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>${c.sido} ${c.sigungu || ''} ${c.dong || ''}</p>
-                </div>
-                
-                <div class="grid grid-cols-2 gap-3 bg-slate-900/50 border border-slate-900 p-3 rounded-xl text-xs">
-                    <div>
-                        <span class="text-slate-500 block">감정평가액</span>
-                        <span class="font-semibold text-slate-300">${formatMoney(c.appraisal_value)}</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-500 block">최저매각가</span>
-                        <span class="font-bold text-white">${formatMoney(c.min_bid_price)}</span>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-between pt-2 border-t border-slate-900">
-                    <div class="flex items-center space-x-1.5">
-                        ${difficultyBadge}
-                    </div>
-                    <div class="flex items-center space-x-1.5">
-                        ${profitHtml}
-                    </div>
-                </div>
+            <div class="flex flex-col items-end space-y-1 shrink-0 text-[10px]">
+                <span class="text-slate-500 font-semibold">${c.uchal_count || '신건'}</span>
+                <span class="text-slate-400">${difficultyText.split(' ')[0]}</span>
             </div>
         `;
         
-        card.addEventListener('click', () => openDetail(c.court_name, c.case_no, c.item_no));
-        cardsGrid.appendChild(card);
+        item.addEventListener('click', () => {
+            // Remove active border from others
+            document.querySelectorAll('#cards-grid > div').forEach(div => {
+                div.classList.remove('border-brand-500', 'bg-slate-900');
+            });
+            item.classList.add('border-brand-500', 'bg-slate-900');
+            
+            selectedCourt = c.court_name;
+            selectedCaseNo = c.case_no;
+            selectedItemNo = c.item_no;
+            loadCaseDetail(c.court_name, c.case_no, c.item_no);
+        });
+        
+        cardsGrid.appendChild(item);
     });
 }
 
-// Open Detailed Modal
-async function openDetail(court, caseNo, itemNo) {
-    detailModal.classList.remove('hidden');
-    document.body.classList.add('overflow-hidden');
+// --- Load Case Detail (Right Pane) ---
+async function loadCaseDetail(court, caseNo, itemNo) {
+    detailEmpty.classList.add('hidden');
+    detailWrapper.classList.add('hidden');
+    detailLoader.classList.remove('hidden');
     
-    // Clear old details
-    document.getElementById('detail-court').textContent = court;
-    document.getElementById('detail-case-no').textContent = caseNo;
-    document.getElementById('detail-item-no').textContent = itemNo;
-    document.getElementById('detail-apt-name').textContent = "상세 정보 분석 중...";
-    const content = document.getElementById('detail-content');
-    content.innerHTML = `
-        <div class="flex flex-col items-center justify-center py-20 space-y-4">
-            <div class="w-10 h-10 border-4 border-brand-500/20 border-t-brand-500 rounded-full animate-spin"></div>
-            <span class="text-xs text-slate-400">명세서 및 임차인 분석 보고서를 생성하는 중...</span>
-        </div>
-    `;
-
     try {
         const response = await fetch(`${apiBaseUrl}/api/cases/${encodeURIComponent(court)}/${encodeURIComponent(caseNo)}/${itemNo}`);
         const data = await response.json();
-        renderDetail(data);
+        
+        currentCaseDetail = data;
+        detailLoader.classList.add('hidden');
+        detailWrapper.classList.remove('hidden');
+        
+        renderCaseDetail(data);
+        addToRecentViews(data.basic);
     } catch (e) {
-        content.innerHTML = `<div class="text-center text-rose-400 py-10">상세 데이터를 불러오는 데 실패했습니다.</div>`;
-        console.error(e);
+        detailLoader.classList.add('hidden');
+        detailEmpty.classList.remove('hidden');
+        console.error("Error loading case detail", e);
     }
 }
 
-// Render Detail Data to Modal
-function renderDetail(data) {
+// --- Render Case Detail (Competitor BM Replica) ---
+function renderCaseDetail(data) {
     const b = data.basic;
     const h = data.history || [];
     const t = data.tenants || [];
     const spec = data.sale_spec;
-    const content = document.getElementById('detail-content');
-    
-    document.getElementById('detail-apt-name').textContent = b.apt_name || `${b.item_type || '경매 물건'} (목록 ${b.list_no || '1'}번)`;
 
-    // 1. 임차인 분석 결과 요약 카드
-    let alertBanner = '';
-    let assumedDepositHtml = '';
+    // Header values
+    document.getElementById('bm-case-no').textContent = b.case_no;
+    document.getElementById('bm-court').textContent = `*${b.court_name}`;
+    document.getElementById('bm-date').textContent = `*매각기일: ${formatDate(b.auction_date)}`;
+    document.getElementById('bm-department').textContent = `*${b.department || '경매계'}`;
+
+    // Table values mapping
+    document.getElementById('bm-address-full').textContent = b.address_full;
+    document.getElementById('bm-address-road').textContent = b.address_full; // Road-name address fallback
+    document.getElementById('bm-appraisal').textContent = b.appraisal_value ? `${b.appraisal_value.toLocaleString()}원` : '-';
     
-    if (b.tenant_status === '인수보증금있음') {
-        alertBanner = `
-            <div class="bg-rose-500/10 border border-rose-500/20 rounded-xl p-4 flex items-start space-x-3 text-rose-300 text-sm">
-                <svg class="w-5 h-5 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                <div>
-                    <h4 class="font-bold text-rose-400">인수할 임차보증금이 존재합니다!</h4>
-                    <p class="text-xs text-rose-300/80 mt-1">대항력 있는 임차인의 미배당 보증금 <span class="font-bold text-white">${formatMoney(data.total_assumed_deposit)}</span>이 낙찰인에게 인수되므로 최저가 산정에 주의하십시오.</p>
-                </div>
-            </div>
-        `;
-        assumedDepositHtml = `
-            <div class="bg-rose-500/10 border border-rose-500/20 p-4 rounded-xl flex justify-between items-center">
-                <span class="text-slate-400 font-medium">예상 인수 보증금</span>
-                <span class="text-lg font-bold text-rose-400">${formatMoney(data.total_assumed_deposit)}</span>
-            </div>
-        `;
-    } else if (b.tenant_status === '대항력미상') {
-        alertBanner = `
-            <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 flex items-start space-x-3 text-amber-300 text-sm">
-                <svg class="w-5 h-5 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                <div>
-                    <h4 class="font-bold text-amber-400">대항력 미상 임차인이 확인됩니다.</h4>
-                    <p class="text-xs text-amber-300/80 mt-1">임차 보증금이 미상이거나 전입일이 빠르나 법원에 신고가 이루어지지 않은 임차인이 있어 위험 요소가 존재합니다.</p>
-                </div>
-            </div>
-        `;
-        assumedDepositHtml = `
-            <div class="bg-amber-500/10 border border-amber-500/20 p-4 rounded-xl flex justify-between items-center">
-                <span class="text-slate-400 font-medium">미상 인수 보증금 리스크</span>
-                <span class="text-base font-bold text-amber-400">보증금 액수 미상</span>
-            </div>
-        `;
-    } else {
-        alertBanner = `
-            <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 flex items-start space-x-3 text-emerald-300 text-sm">
-                <svg class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                <div>
-                    <h4 class="font-bold text-emerald-400">인수할 임차보증금이 없는 안전한 물건입니다.</h4>
-                    <p class="text-xs text-emerald-300/80 mt-1">임차인의 권리가 말소기준권리보다 늦거나 배당요구를 통해 배당을 전액 수령하여 낙찰인이 물어줄 보증금이 없습니다.</p>
-                </div>
-            </div>
-        `;
-        assumedDepositHtml = `
-            <div class="bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-xl flex justify-between items-center">
-                <span class="text-slate-400 font-medium">예상 인수 보증금</span>
-                <span class="text-lg font-bold text-emerald-400">0원 (인수금 없음)</span>
-            </div>
-        `;
+    document.getElementById('bm-min-price').textContent = b.min_bid_price ? `${b.min_bid_price.toLocaleString()}원` : '-';
+    
+    // Uchal percentage calculation
+    if (b.appraisal_value > 0) {
+        const pct = Math.round((b.min_bid_price / b.appraisal_value) * 100);
+        document.getElementById('bm-min-price-pct').textContent = `(${pct}% 최저가) ${b.uchal_count || '신건'}`;
     }
 
-    // 2. 임차인 정보 테이블 렌더링
-    let tenantsRows = '';
+    document.getElementById('bm-item-type').textContent = `${b.item_type || '-'} [공급면적]`;
+    document.getElementById('bm-deposit').textContent = b.bid_deposit ? `${b.bid_deposit.toLocaleString()}원` : '-';
+    document.getElementById('bm-land-area').textContent = b.land_area || '-';
+    document.getElementById('bm-building-area').textContent = b.building_area || '-';
+    document.getElementById('bm-sale-type').textContent = b.list_type || '토지·건물 일괄매각';
+    document.getElementById('bm-commencement-date').textContent = b.commencement_date || '-';
+    document.getElementById('bm-claim-amount').textContent = b.claim_amount ? `${b.claim_amount.toLocaleString()}원` : '0원';
+    document.getElementById('bm-case-name').textContent = b.item_note ? b.item_note.split('\n')[0] : '부동산경매';
+    document.getElementById('bm-dividend-date').textContent = b.dividend_demand_date || '-';
+
+    // Extracted parties
+    document.getElementById('bm-owner').textContent = b.owner || '미상';
+    document.getElementById('bm-debtor').textContent = b.debtor || '미상';
+    document.getElementById('bm-creditor').textContent = b.creditor || '미상';
+
+    // 1. Minimized History Sub-table
+    const historyTbody = document.getElementById('bm-history-tbody');
+    historyTbody.innerHTML = '';
+    if (h.length === 0) {
+        historyTbody.innerHTML = `<tr><td colspan="4" class="p-2 text-center text-slate-500">기일 내역 없음</td></tr>`;
+    } else {
+        h.forEach((item, idx) => {
+            const tr = document.createElement('tr');
+            tr.className = 'border-b border-slate-900 hover:bg-slate-900/30';
+            tr.innerHTML = `
+                <td class="p-1">${idx + 1}차</td>
+                <td class="p-1">${formatDate(item.auction_date)}</td>
+                <td class="p-1">${formatMoney(item.min_bid_price)}</td>
+                <td class="p-1 font-bold text-slate-300">${item.result_status || '진행'}</td>
+            `;
+            historyTbody.appendChild(tr);
+        });
+    }
+
+    // 2. Images Gallery & Toggle Section
+    const imagesGrid = document.getElementById('bm-images-grid');
+    const expandedGallery = document.getElementById('bm-gallery-expanded');
+    const btnToggleGallery = document.getElementById('btn-toggle-gallery');
+    
+    imagesGrid.innerHTML = '';
+    expandedGallery.innerHTML = '';
+    expandedGallery.classList.add('hidden');
+    btnToggleGallery.querySelector('span').textContent = '사진 펼쳐보기';
+    btnToggleGallery.querySelector('svg').classList.remove('rotate-180');
+
+    let year = '';
+    const yearMatch = b.case_no.match(/^(\d{4})/);
+    if (yearMatch) year = yearMatch[1];
+    
+    // Draw 3 basic preview images
+    for (let i = 1; i <= 3; i++) {
+        const img = document.createElement('img');
+        const filename = i === 1 ? `${b.case_no}_${b.item_no || 1}.jpg` : `${b.case_no}_${b.item_no || 1}_${i}.jpg`;
+        img.src = `${apiBaseUrl}/images/${encodeURIComponent(b.court_name)}/${year}/${encodeURIComponent(filename)}`;
+        img.alt = '경매 사진';
+        img.className = 'h-24 w-full object-cover rounded-lg border border-slate-800 bg-slate-900';
+        img.onerror = function() {
+            this.src = 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80';
+        };
+        imagesGrid.appendChild(img);
+    }
+
+    // Load full photos into expandable drawer (draw up to 6 more slides)
+    for (let i = 1; i <= 6; i++) {
+        const img = document.createElement('img');
+        const filename = i === 1 ? `${b.case_no}_${b.item_no || 1}.jpg` : `${b.case_no}_${b.item_no || 1}_${i}.jpg`;
+        img.src = `${apiBaseUrl}/images/${encodeURIComponent(b.court_name)}/${year}/${encodeURIComponent(filename)}`;
+        img.alt = '전체 사진';
+        img.className = 'w-full h-32 object-cover rounded-lg border border-slate-900 bg-slate-950';
+        img.onerror = function() { this.style.display = 'none'; }; // hide if missing
+        expandedGallery.appendChild(img);
+    }
+
+    // Toggle button handler
+    btnToggleGallery.onclick = function() {
+        if (expandedGallery.classList.contains('hidden')) {
+            expandedGallery.classList.remove('hidden');
+            btnToggleGallery.querySelector('span').textContent = '사진 접기';
+            btnToggleGallery.querySelector('svg').classList.add('rotate-180');
+        } else {
+            expandedGallery.classList.add('hidden');
+            btnToggleGallery.querySelector('span').textContent = '사진 펼쳐보기';
+            btnToggleGallery.querySelector('svg').classList.remove('rotate-180');
+        }
+    };
+
+    // 3. Valuation Diagram (Assumed deposit value chain)
+    const valAlert = document.getElementById('val-alert-container');
+    const flowTotal = document.getElementById('flow-total-deposit');
+    const flowDiv = document.getElementById('flow-dividend-received');
+    const flowAssumed = document.getElementById('flow-assumed-deposit');
+    const flowBox = document.getElementById('flow-assumed-box');
+    const flowLabel = document.getElementById('flow-assumed-label');
+    
+    const displayTotal = t.length > 0 ? formatMoney(data.total_daehang_deposit + data.total_non_daehang_deposit) : '0원';
+    flowTotal.textContent = displayTotal;
+    flowDiv.textContent = formatMoney(data.total_dividend_received);
+    flowAssumed.textContent = formatMoney(data.total_assumed_deposit);
+
+    if (b.tenant_status === '인수보증금있음') {
+        valAlert.innerHTML = `
+            <div class="bg-rose-500/10 border border-rose-500/20 rounded-xl p-3 flex items-start space-x-2 text-rose-300 text-xs">
+                <svg class="w-4 h-4 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <div>
+                    <strong class="font-bold text-rose-400">주의: 인수 보증금 발생</strong>
+                    <p class="text-[10px] text-rose-300/80 mt-0.5">낙찰 후 추가 인수해야 할 보증금이 <span class="font-bold text-white">${formatMoney(data.total_assumed_deposit)}</span>원 존재합니다. 매수 입찰가 산정에 참작하십시오.</p>
+                </div>
+            </div>
+        `;
+        flowBox.className = "bg-rose-500/10 border border-rose-500/30 p-3 rounded-lg flex-1 flex flex-col justify-center space-y-1";
+        flowLabel.className = "text-[10px] text-rose-400 font-bold";
+        flowAssumed.className = "font-bold text-lg text-rose-400";
+    } else if (b.tenant_status === '대항력미상') {
+        valAlert.innerHTML = `
+            <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 flex items-start space-x-2 text-amber-300 text-xs">
+                <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <div>
+                    <strong class="font-bold text-amber-400">경고: 대항력 미상 임차인 존재</strong>
+                    <p class="text-[10px] text-amber-300/80 mt-0.5">보증금이 공개되지 않았으나 전입일자가 빨라 대항력이 유력한 미상 임차인이 있습니다.</p>
+                </div>
+            </div>
+        `;
+        flowBox.className = "bg-amber-500/10 border border-amber-500/30 p-3 rounded-lg flex-1 flex flex-col justify-center space-y-1";
+        flowLabel.className = "text-[10px] text-amber-400 font-bold";
+        flowAssumed.className = "font-bold text-sm text-amber-400";
+        flowAssumed.textContent = "보증금 미상";
+    } else {
+        valAlert.innerHTML = `
+            <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 flex items-start space-x-2 text-emerald-300 text-xs">
+                <svg class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <div>
+                    <strong class="font-bold text-emerald-400">안전 물건 (인수액 없음)</strong>
+                    <p class="text-[10px] text-emerald-300/80 mt-0.5">말소기준권리 이후 소멸되거나 배당 순위에 의해 전액 수령되어 최종적으로 낙찰인에게 인수되는 채무가 없습니다.</p>
+                </div>
+            </div>
+        `;
+        flowBox.className = "bg-emerald-500/10 border border-emerald-500/30 p-3 rounded-lg flex-1 flex flex-col justify-center space-y-1";
+        flowLabel.className = "text-[10px] text-emerald-400 font-bold";
+        flowAssumed.className = "font-bold text-lg text-emerald-400";
+    }
+
+    // Grid pricing stats
+    document.getElementById('val-appraisal').textContent = formatMoney(b.appraisal_value);
+    document.getElementById('val-min-price').textContent = formatMoney(b.min_bid_price);
+    document.getElementById('val-assumed').textContent = formatMoney(data.total_assumed_deposit);
+    document.getElementById('val-net-cost').textContent = formatMoney(b.min_bid_price + (data.total_assumed_deposit || 0));
+
+    // 4. Renters Table Rows
+    const tenantsTbody = document.getElementById('tenants-tbody');
+    tenantsTbody.innerHTML = '';
     if (t.length === 0) {
-        tenantsRows = `<tr><td colspan="7" class="py-4 text-center text-slate-500 text-xs">법원 현황조사서상 신고된 임차인이 없습니다.</td></tr>`;
+        tenantsTbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-500 text-xs">법원 신고서상 신고된 임차인이 없습니다.</td></tr>`;
     } else {
         t.forEach(item => {
-            tenantsRows += `
-                <tr class="border-b border-slate-800 text-slate-300 text-xs hover:bg-slate-900/30">
-                    <td class="py-3 px-2 font-bold">${item.tenant_name || '미상'}</td>
-                    <td class="py-3 px-2">${item.occupied_part || '전부'}</td>
-                    <td class="py-3 px-2">${item.deposit ? item.deposit : '미상'}</td>
-                    <td class="py-3 px-2">${item.rent || '-'}</td>
-                    <td class="py-3 px-2">${item.move_in_date || '-'}</td>
-                    <td class="py-3 px-2">${item.fixed_date || '-'}</td>
-                    <td class="py-3 px-2">${item.dividend_req_date || '-'}</td>
-                </tr>
+            const tr = document.createElement('tr');
+            tr.className = 'border-b border-slate-800 text-slate-300 hover:bg-slate-900/30';
+            tr.innerHTML = `
+                <td class="py-2.5 px-3 font-bold">${item.tenant_name || '미상'}</td>
+                <td class="py-2.5 px-3">${item.occupied_part || '-'}</td>
+                <td class="py-2.5 px-3">${item.deposit ? item.deposit : '미상'}</td>
+                <td class="py-2.5 px-3">${item.rent || '-'}</td>
+                <td class="py-2.5 px-3">${item.move_in_date || '-'}</td>
+                <td class="py-2.5 px-3">${item.fixed_date || '-'}</td>
+                <td class="py-2.5 px-3">${item.dividend_req_date || '-'}</td>
             `;
+            tenantsTbody.appendChild(tr);
         });
     }
 
-    // 3. 기일 역사 내역 렌더링
-    let historyRows = '';
-    if (h.length === 0) {
-        historyRows = `<tr><td colspan="4" class="py-4 text-center text-slate-500 text-xs">기일 정보가 등록되어 있지 않습니다.</td></tr>`;
+    // 5. Sale Spec Summary
+    const specAccordion = document.getElementById('accordion-spec');
+    if (!spec) {
+        specAccordion.innerHTML = `<div class="text-slate-500 text-xs py-4 text-center">명세서 정보가 분석되지 않은 신건입니다.</div>`;
     } else {
-        h.forEach(item => {
-            let resColor = 'text-slate-400';
-            if (item.result_status === '유찰') resColor = 'text-amber-400';
-            if (item.result_status === '매각' || item.result_status === '매각결정') resColor = 'text-emerald-400';
-            
-            historyRows += `
-                <tr class="border-b border-slate-800 text-slate-300 text-xs hover:bg-slate-900/30">
-                    <td class="py-2.5 px-2 font-medium">${formatDate(item.auction_date)}</td>
-                    <td class="py-2.5 px-2">${item.date_type || '매각기일'}</td>
-                    <td class="py-2.5 px-2 font-bold">${formatMoney(item.min_bid_price)}</td>
-                    <td class="py-2.5 px-2 font-bold ${resColor}">${item.result_status || '진행'}</td>
-                </tr>
-            `;
-        });
-    }
-
-    // 4. 매각물건명세서 텍스트
-    let specHtml = `
-        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-xs space-y-2 text-slate-400">
-            <p>매각물건명세서 정보가 등록되지 않은 신건입니다.</p>
-        </div>
-    `;
-    if (spec) {
-        specHtml = `
-            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-xs space-y-3">
+        specAccordion.innerHTML = `
+            <div class="space-y-3 text-xs text-slate-400">
                 <div class="grid grid-cols-2 gap-4 border-b border-slate-800 pb-2.5 text-slate-300">
                     <div>
-                        <span class="text-slate-500 block">최선순위 설정일자</span>
-                        <span class="font-semibold">${spec.top_priority_setting_date || '-'}</span>
+                        <span class="text-slate-500 block">말소기준 최선순위 권리일</span>
+                        <span class="font-semibold text-slate-200">${spec.top_priority_setting_date || '-'}</span>
                     </div>
                     <div>
                         <span class="text-slate-500 block">명세서 작성일자</span>
-                        <span class="font-semibold">${spec.written_date || '-'}</span>
+                        <span class="font-semibold text-slate-200">${spec.written_date || '-'}</span>
                     </div>
                 </div>
-                <div class="space-y-1.5">
-                    <span class="text-slate-500 block">주요 비고 및 인수 조건 (※ 중요)</span>
-                    <p class="text-slate-200 whitespace-pre-line leading-relaxed">${spec.main_remark || '특이 비고 없음'}</p>
+                <div class="space-y-1">
+                    <span class="text-slate-500 block font-semibold">명세서 비고란 인수조건</span>
+                    <p class="text-slate-200 leading-relaxed whitespace-pre-line bg-slate-900/30 border border-slate-900 p-2.5 rounded-lg">${spec.main_remark || '없음'}</p>
                 </div>
-                <div class="space-y-1.5 border-t border-slate-800/50 pt-2.5">
-                    <span class="text-slate-500 block">매각으로 소멸되지 않는 권리 지상권 등</span>
-                    <p class="text-slate-300">${spec.unextinguished_rights || '없음'}</p>
+                <div class="space-y-1">
+                    <span class="text-slate-500 block font-semibold">인수되는 권리 / 매각 제외 물건</span>
+                    <p class="text-slate-200 leading-relaxed bg-slate-900/30 border border-slate-900 p-2.5 rounded-lg">${spec.unextinguished_rights || '없음'}</p>
                 </div>
             </div>
         `;
     }
 
-    content.innerHTML = `
-        <!-- Alert banner -->
-        ${alertBanner}
+    // 6. Detailed texts
+    document.getElementById('val-appraisal-summary').textContent = b.appraisal_summary || '등록된 요항표 요약이 없습니다.';
+    document.getElementById('val-detail-info').textContent = b.detail_info || '목록 상세 텍스트가 없습니다.';
 
-        <!-- Two Column Info -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Basic property info -->
-            <div class="space-y-3.5 bg-slate-900/20 border border-slate-900 p-5 rounded-2xl">
-                <h3 class="text-sm font-bold text-white border-b border-slate-800 pb-2 flex items-center"><svg class="w-4 h-4 mr-1.5 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>경매 기본 정보</h3>
-                <div class="grid grid-cols-2 gap-3 text-xs">
-                    <div><span class="text-slate-500 block">물건종류</span><span class="font-medium text-slate-200">${b.item_type || '-'}</span></div>
-                    <div><span class="text-slate-500 block">담당계</span><span class="font-medium text-slate-200">${b.department || '-'}</span></div>
-                    <div><span class="text-slate-500 block">건물면적 (전용)</span><span class="font-medium text-slate-200">${b.building_area || '-'}</span></div>
-                    <div><span class="text-slate-500 block">대지권면적</span><span class="font-medium text-slate-200">${b.land_area || '-'}</span></div>
-                    <div><span class="text-slate-500 block">사건접수일</span><span class="font-medium text-slate-200">${b.receipt_date || '-'}</span></div>
-                    <div><span class="text-slate-500 block">경매개시일</span><span class="font-medium text-slate-200">${b.commencement_date || '-'}</span></div>
-                    <div><span class="text-slate-500 block">배당요구종기</span><span class="font-medium text-slate-300 font-bold text-brand-300">${b.dividend_demand_date || '-'}</span></div>
-                    <div><span class="text-slate-500 block">청구금액</span><span class="font-medium text-slate-200">${formatMoney(b.claim_amount)}</span></div>
-                </div>
-                <div class="border-t border-slate-800/50 pt-3 text-xs">
-                    <span class="text-slate-500 block">소재지 주소</span>
-                    <span class="font-medium text-slate-200 block mt-0.5">${b.address_full}</span>
-                </div>
-            </div>
-
-            <!-- Price Analysis card -->
-            <div class="space-y-4 bg-slate-900/20 border border-slate-900 p-5 rounded-2xl flex flex-col justify-between">
-                <div class="space-y-3">
-                    <h3 class="text-sm font-bold text-white border-b border-slate-800 pb-2">매각 및 평가액 요약</h3>
-                    <div class="grid grid-cols-2 gap-4 text-xs">
-                        <div>
-                            <span class="text-slate-500 block">감정평가액</span>
-                            <span class="text-sm font-bold text-slate-200">${formatMoney(b.appraisal_value)}</span>
-                        </div>
-                        <div>
-                            <span class="text-slate-500 block">최저매각가</span>
-                            <span class="text-sm font-bold text-white">${formatMoney(b.min_bid_price)}</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="space-y-2 border-t border-slate-800/50 pt-4">
-                    ${assumedDepositHtml}
-                </div>
-            </div>
-        </div>
-
-        <!-- Tenants List Section -->
-        <div class="space-y-3">
-            <h3 class="text-sm font-bold text-white flex items-center justify-between">
-                <span>법원 임차인 현황</span>
-                <span class="text-xs text-slate-500">정보제공처: 현황조사서 및 명세서</span>
-            </h3>
-            <div class="overflow-x-auto border border-slate-800 rounded-xl bg-slate-900/10">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-900/80 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
-                            <th class="py-2.5 px-2">임차인명</th>
-                            <th class="py-2.5 px-2">점유부분</th>
-                            <th class="py-2.5 px-2">임차보증금</th>
-                            <th class="py-2.5 px-2">차임 (월세)</th>
-                            <th class="py-2.5 px-2">전입일자</th>
-                            <th class="py-2.5 px-2">확정일자</th>
-                            <th class="py-2.5 px-2">배당요구일</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${tenantsRows}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Sale Spec Section -->
-        <div class="space-y-3">
-            <h3 class="text-sm font-bold text-white">매각물건명세서 및 권리 변동 요약</h3>
-            ${specHtml}
-        </div>
-
-        <!-- History Section -->
-        <div class="space-y-3">
-            <h3 class="text-sm font-bold text-white">진행 기일 내역</h3>
-            <div class="overflow-x-auto border border-slate-800 rounded-xl bg-slate-900/10">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-900/80 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
-                            <th class="py-2 px-2">매각기일</th>
-                            <th class="py-2 px-2">기일종류</th>
-                            <th class="py-2 px-2">최저매각가격</th>
-                            <th class="py-2 px-2">기일결과</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${historyRows}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    `;
+    // 7. Update Favorite Button UI
+    updateFavoriteBtnState(b.court_name, b.case_no, b.item_no);
 }
 
-// Close Modal
-function closeModal() {
-    detailModal.classList.add('hidden');
-    document.body.classList.remove('overflow-hidden');
+// --- Favorite / Save / Recent Logic ---
+
+function registerFavoriteEvents() {
+    btnToggleFavorite.addEventListener('click', () => {
+        if (!currentCaseDetail) return;
+        const b = currentCaseDetail.basic;
+        
+        let favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+        const key = `${b.court_name}_${b.case_no}_${b.item_no}`;
+        
+        const idx = favorites.findIndex(f => `${f.court_name}_${f.case_no}_${f.item_no}` === key);
+        if (idx >= 0) {
+            // Remove
+            favorites.splice(idx, 1);
+            localStorage.setItem('favorites', JSON.stringify(favorites));
+        } else {
+            // Add
+            favorites.push({
+                court_name: b.court_name,
+                case_no: b.case_no,
+                item_no: b.item_no,
+                apt_name: b.apt_name,
+                min_bid_price: b.min_bid_price,
+                appraisal_value: b.appraisal_value,
+                uchal_count: b.uchal_count,
+                item_type: b.item_type
+            });
+            localStorage.setItem('favorites', JSON.stringify(favorites));
+        }
+        
+        updateFavoriteBtnState(b.court_name, b.case_no, b.item_no);
+        renderMypageLists();
+    });
 }
 
-// Run App
+function updateFavoriteBtnState(court, caseNo, itemNo) {
+    let favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+    const key = `${court}_${caseNo}_${itemNo}`;
+    const exists = favorites.some(f => `${f.court_name}_${f.case_no}_${f.item_no}` === key);
+    
+    if (exists) {
+        favoriteStar.className = "w-4 h-4 text-amber-400 fill-current";
+        favoriteText.textContent = "관심 물건 등록됨";
+        btnToggleFavorite.className = "flex items-center space-x-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/30 rounded text-amber-400 text-xs font-semibold";
+    } else {
+        favoriteStar.className = "w-4 h-4 text-slate-500";
+        favoriteText.textContent = "관심 물건 등록";
+        btnToggleFavorite.className = "flex items-center space-x-1.5 px-3 py-1 bg-slate-900 border border-slate-800 rounded hover:border-brand-500 transition-colors text-xs font-semibold";
+    }
+}
+
+// Add to Recent Views
+function addToRecentViews(basic) {
+    let recents = JSON.parse(localStorage.getItem('recent_views') || '[]');
+    const key = `${basic.court_name}_${basic.case_no}_${basic.item_no}`;
+    
+    // Remove if duplicates
+    recents = recents.filter(r => `${r.court_name}_${r.case_no}_${r.item_no}` !== key);
+    
+    // Prepend to top
+    recents.unshift({
+        court_name: basic.court_name,
+        case_no: basic.case_no,
+        item_no: basic.item_no,
+        apt_name: basic.apt_name,
+        min_bid_price: basic.min_bid_price,
+        appraisal_value: basic.appraisal_value,
+        uchal_count: basic.uchal_count,
+        item_type: basic.item_type
+    });
+    
+    // Cap at 10 items
+    if (recents.length > 10) recents.pop();
+    
+    localStorage.setItem('recent_views', JSON.stringify(recents));
+}
+
+// --- Render My Page Lists ---
+function renderMypageLists() {
+    // 1. Saved Searches
+    const searches = JSON.parse(localStorage.getItem('saved_searches') || '[]');
+    mypageSearches.innerHTML = '';
+    if (searches.length === 0) {
+        mypageSearches.innerHTML = `<div class="text-[11px] text-slate-500 text-center py-4 bg-slate-900/20 border border-slate-800 rounded-lg">저장된 검색 조건이 없습니다.</div>`;
+    } else {
+        searches.forEach((s, idx) => {
+            const div = document.createElement('div');
+            div.className = 'p-2.5 bg-slate-900 border border-slate-800 rounded-lg flex justify-between items-center text-xs hover:border-brand-500 cursor-pointer';
+            div.innerHTML = `
+                <div class="flex-1 min-w-0">
+                    <h5 class="font-bold text-slate-200 truncate">${s.label}</h5>
+                    <span class="text-[9px] text-slate-500">${s.date} 저장</span>
+                </div>
+                <button class="text-[10px] text-rose-400 hover:text-rose-300 font-semibold px-2 btn-delete-search" data-index="${idx}">삭제</button>
+            `;
+            div.addEventListener('click', (e) => {
+                if (e.target.classList.contains('btn-delete-search')) return;
+                // Apply saved search parameters
+                inputSearch.value = s.params.search || '';
+                selectCourt.value = s.params.court || '';
+                selectItemType.value = s.params.item_type || '';
+                selectSido.value = s.params.sido || '';
+                inputStartDate.value = s.params.start_date || '';
+                inputEndDate.value = s.params.end_date || '';
+                selectEviction.value = s.params.eviction || '';
+                rangeProfit.value = s.params.profit || 0;
+                labelProfit.textContent = `${rangeProfit.value}%`;
+                
+                tabSearch.click(); // Switch to search tab
+                currentPage = 1;
+                loadCases();
+            });
+            mypageSearches.appendChild(div);
+        });
+        
+        // Delete handler
+        mypageSearches.querySelectorAll('.btn-delete-search').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const idx = parseInt(btn.getAttribute('data-index'));
+                let sList = JSON.parse(localStorage.getItem('saved_searches') || '[]');
+                sList.splice(idx, 1);
+                localStorage.setItem('saved_searches', JSON.stringify(sList));
+                renderMypageLists();
+            });
+        });
+    }
+
+    // 2. Favorites Properties
+    const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+    mypageFavorites.innerHTML = '';
+    if (favorites.length === 0) {
+        mypageFavorites.innerHTML = `<div class="text-[11px] text-slate-500 text-center py-4 bg-slate-900/20 border border-slate-800 rounded-lg">등록된 관심 물건이 없습니다.</div>`;
+    } else {
+        favorites.forEach(f => {
+            const div = document.createElement('div');
+            div.className = 'p-2.5 bg-slate-900 border border-slate-800 hover:border-brand-500 rounded-lg cursor-pointer flex flex-col space-y-1 text-xs';
+            div.innerHTML = `
+                <div class="flex justify-between text-[10px] text-slate-500">
+                    <span class="font-bold text-slate-400 truncate">${f.court_name}</span>
+                    <span>${f.uchal_count}</span>
+                </div>
+                <h4 class="font-bold text-slate-200 truncate">${f.apt_name || f.item_type}</h4>
+                <div class="flex justify-between text-[10px] text-slate-400">
+                    <span>최저가: <strong class="text-white">${formatMoney(f.min_bid_price)}</strong></span>
+                    <span class="text-brand-300 font-display">${f.case_no}</span>
+                </div>
+            `;
+            div.addEventListener('click', () => {
+                selectedCourt = f.court_name;
+                selectedCaseNo = f.case_no;
+                selectedItemNo = f.item_no;
+                loadCaseDetail(f.court_name, f.case_no, f.item_no);
+            });
+            mypageFavorites.appendChild(div);
+        });
+    }
+
+    // 3. Recent Views
+    const recents = JSON.parse(localStorage.getItem('recent_views') || '[]');
+    mypageRecents.innerHTML = '';
+    if (recents.length === 0) {
+        mypageRecents.innerHTML = `<div class="text-[11px] text-slate-500 text-center py-4 bg-slate-900/20 border border-slate-800 rounded-lg">최근에 조회한 물건이 없습니다.</div>`;
+    } else {
+        recents.forEach(r => {
+            const div = document.createElement('div');
+            div.className = 'p-2.5 bg-slate-900 border border-slate-800 hover:border-brand-500 rounded-lg cursor-pointer flex flex-col space-y-1 text-xs';
+            div.innerHTML = `
+                <div class="flex justify-between text-[10px] text-slate-500">
+                    <span class="truncate">${r.court_name}</span>
+                    <span>${r.uchal_count}</span>
+                </div>
+                <h4 class="font-bold text-slate-300 truncate">${r.apt_name || r.item_type}</h4>
+                <div class="flex justify-between text-[10px] text-slate-500">
+                    <span>최저가: <strong class="text-slate-300">${formatMoney(r.min_bid_price)}</strong></span>
+                    <span class="text-slate-400 font-display">${r.case_no}</span>
+                </div>
+            `;
+            div.addEventListener('click', () => {
+                selectedCourt = r.court_name;
+                selectedCaseNo = r.case_no;
+                selectedItemNo = r.item_no;
+                loadCaseDetail(r.court_name, r.case_no, r.item_no);
+            });
+            mypageRecents.appendChild(div);
+        });
+    }
+}
+
+// Start App on DOM load
 window.addEventListener('DOMContentLoaded', init);
