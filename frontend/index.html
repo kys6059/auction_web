@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Auction - 스마트 법원경매 분석 시스템</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                        display: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#ddd6fe',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            900: '#4c1d95',
+                        },
+                        darkbg: '#0b0f19',
+                        darkcard: '#161d30',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0b0f19;
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+        }
+        /* Custom scrollbar for premium feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .glass-panel {
+            background: rgba(22, 29, 48, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .glass-card {
+            background: rgba(22, 29, 48, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover {
+            background: rgba(22, 29, 48, 0.8);
+            border-color: rgba(139, 92, 246, 0.3);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 20px -8px rgba(139, 92, 246, 0.3);
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 w-full glass-panel border-b border-slate-800 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="bg-gradient-to-tr from-brand-600 to-indigo-500 p-2.5 rounded-xl shadow-lg shadow-brand-500/20">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                </svg>
+            </div>
+            <div>
+                <span class="font-display font-bold text-xl tracking-tight bg-gradient-to-r from-white via-slate-200 to-brand-200 bg-clip-text text-transparent">PREMIUM AUCTION</span>
+                <span class="text-xs block text-slate-400 font-medium">스마트 경매 권리분석 대시보드</span>
+            </div>
+        </div>
+        <div class="flex items-center space-x-4">
+            <span class="flex items-center space-x-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-full text-xs text-slate-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>로컬 DB 연결됨</span>
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex overflow-hidden">
+        <!-- Sidebar Filter Panel -->
+        <aside class="w-80 border-r border-slate-800/80 p-5 flex flex-col space-y-5 overflow-y-auto bg-darkbg">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">상세 검색 필터</h2>
+                <button id="btn-reset" class="text-xs text-brand-500 hover:text-brand-600 transition-colors font-medium flex items-center space-x-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 7.89M9 11l3-3 3 3m-3-3v12"></path></svg>
+                    <span>초기화</span>
+                </button>
+            </div>
+
+            <!-- Filter List -->
+            <div class="space-y-4 text-sm flex-1">
+                <!-- Search Case No/Address -->
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-400">통합 검색 (사건번호, 주소, 아파트명)</label>
+                    <input type="text" id="filter-search" placeholder="예: 2024타경1234 또는 우산동" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors">
+                </div>
+
+                <!-- Court Selection -->
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-400">담당 법원</label>
+                    <select id="filter-court" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-brand-500 transition-colors">
+                        <option value="">전체 법원</option>
+                    </select>
+                </div>
+
+                <!-- Item Type Selection -->
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-400">물건 종류</label>
+                    <select id="filter-item-type" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-brand-500 transition-colors">
+                        <option value="">전체 종류</option>
+                    </select>
+                </div>
+
+                <!-- Sido Selection -->
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-400">지역 (시/도)</label>
+                    <select id="filter-sido" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-brand-500 transition-colors">
+                        <option value="">전체 지역</option>
+                    </select>
+                </div>
+
+                <!-- Date Range -->
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-400">매각기일 설정</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="date" id="filter-start-date" class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none">
+                        <input type="date" id="filter-end-date" class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Exclude Uchal Count -->
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-400">제외할 유찰 횟수</label>
+                    <div id="filter-uchal-container" class="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto p-1 bg-slate-950 border border-slate-900 rounded-lg">
+                        <!-- Dynamic checkboxes -->
+                    </div>
+                </div>
+
+                <!-- Tenant Status Filter -->
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-400">임차인 권리분석 상태</label>
+                    <div class="space-y-1 bg-slate-950 p-2 rounded-lg border border-slate-900">
+                        <label class="flex items-center space-x-2 text-xs py-0.5 cursor-pointer">
+                            <input type="checkbox" name="tenant_status" value="안전" class="rounded border-slate-800 text-brand-500 focus:ring-brand-500 bg-slate-900">
+                            <span class="text-emerald-400 font-medium">🟢 안전 (인수금 없음)</span>
+                        </label>
+                        <label class="flex items-center space-x-2 text-xs py-0.5 cursor-pointer">
+                            <input type="checkbox" name="tenant_status" value="인수보증금있음" class="rounded border-slate-800 text-brand-500 focus:ring-brand-500 bg-slate-900">
+                            <span class="text-rose-400 font-medium">🔴 인수보증금 있음</span>
+                        </label>
+                        <label class="flex items-center space-x-2 text-xs py-0.5 cursor-pointer">
+                            <input type="checkbox" name="tenant_status" value="대항력미상" class="rounded border-slate-800 text-brand-500 focus:ring-brand-500 bg-slate-900">
+                            <span class="text-amber-400 font-medium">🟡 대항력 미상/주의</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Eviction Difficulty (명도 난이도) -->
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-400">명도 난이도</label>
+                    <select id="filter-eviction" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-brand-500 transition-colors">
+                        <option value="">전체 난이도</option>
+                        <option value="1">매우 쉬움 (공실, 임차인 없음 등)</option>
+                        <option value="2">보통 (대항력 없는 임차인 등)</option>
+                        <option value="3">어려움 (진짜 대항력 임차인, 유치권 등)</option>
+                        <option value="4">매우 어려움 (미상 보증금 등)</option>
+                    </select>
+                </div>
+
+                <!-- Min Profit % (수익률 필터) -->
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-400 flex justify-between">
+                        <span>최소 안전마진 비율</span>
+                        <span id="label-profit" class="text-brand-400 font-bold">0%</span>
+                    </label>
+                    <input type="range" id="filter-profit" min="0" max="80" value="0" class="w-full accent-brand-500 bg-slate-900 h-1.5 rounded-lg cursor-pointer">
+                    <span class="text-[10px] text-slate-500 block leading-tight">(감정가 - 인수금 - 최저가) / 감정가 기준</span>
+                </div>
+            </div>
+
+            <!-- Apply Buttons -->
+            <div class="pt-3">
+                <button id="btn-apply" class="w-full bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 py-2.5 rounded-lg font-semibold text-white shadow-lg shadow-brand-500/20 active:scale-95 transition-all text-center">
+                    필터 적용하기
+                </button>
+            </div>
+        </aside>
+
+        <!-- Content Area -->
+        <section class="flex-1 flex flex-col bg-slate-950 overflow-hidden">
+            <!-- Summary stats bar -->
+            <div class="px-6 py-4 bg-slate-900/40 border-b border-slate-900 flex items-center justify-between">
+                <div>
+                    <h1 class="text-lg font-bold font-display tracking-wide text-white">경매 물건 모니터링</h1>
+                    <p class="text-xs text-slate-400"><span id="total-count" class="font-bold text-brand-400">0</span>개의 물건이 검색되었습니다.</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <label class="text-xs text-slate-500">한 페이지당 표시:</label>
+                    <select id="select-limit" class="bg-slate-900 border border-slate-800 text-xs rounded px-2 py-1 focus:outline-none">
+                        <option value="12">12개</option>
+                        <option value="24" selected>24개</option>
+                        <option value="48">48개</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Cards Grid (Scrollable Container) -->
+            <div class="flex-1 overflow-y-auto p-6">
+                <!-- Loader -->
+                <div id="loader" class="hidden flex flex-col items-center justify-center py-20 space-y-4">
+                    <div class="w-12 h-12 border-4 border-brand-500/20 border-t-brand-500 rounded-full animate-spin"></div>
+                    <span class="text-sm text-slate-400 font-medium">데이터를 분석 및 로딩 중입니다...</span>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="hidden flex flex-col items-center justify-center py-20 text-slate-500">
+                    <svg class="w-16 h-16 mb-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <p class="text-base font-medium">조건에 일치하는 경매 물건이 없습니다.</p>
+                    <p class="text-xs text-slate-600 mt-1">검색 필터를 재설정해 보세요.</p>
+                </div>
+
+                <!-- Cards list -->
+                <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <!-- Dynamic cards will be appended here -->
+                </div>
+            </div>
+
+            <!-- Pagination Bar -->
+            <div class="px-6 py-4 bg-slate-900/30 border-t border-slate-900 flex items-center justify-between text-sm">
+                <button id="btn-prev" class="px-4 py-2 bg-slate-900 border border-slate-800 text-slate-300 rounded-lg hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors">이전</button>
+                <span class="text-slate-400 font-medium">페이지 <span id="current-page" class="text-slate-200">1</span></span>
+                <button id="btn-next" class="px-4 py-2 bg-slate-900 border border-slate-800 text-slate-300 rounded-lg hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors">다음</button>
+            </div>
+        </section>
+
+        <!-- Detailed View Panel (Slide over Modal) -->
+        <div id="detail-modal" class="hidden fixed inset-0 z-50 overflow-hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" id="modal-bg-close"></div>
+
+            <div class="absolute inset-y-0 right-0 max-w-full flex pl-10">
+                <div class="w-screen max-w-4xl bg-darkcard border-l border-slate-800 flex flex-col h-full shadow-2xl">
+                    <!-- Modal Header -->
+                    <div class="px-6 py-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/80">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span id="detail-court" class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded font-medium">수원지방법원</span>
+                                <span id="detail-case-no" class="text-sm font-bold text-brand-400">2023타경1234</span>
+                                <span class="text-xs text-slate-400">물건번호 <span id="detail-item-no" class="font-bold text-slate-200">1</span>번</span>
+                            </div>
+                            <h2 class="text-lg font-bold text-white mt-1" id="detail-apt-name">아파트 이름 로딩 중...</h2>
+                        </div>
+                        <button id="btn-close-modal" class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- Modal Body (Scrollable) -->
+                    <div class="flex-1 overflow-y-auto p-6 space-y-6" id="detail-content">
+                        <!-- Dynamic content loading via app.js -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- App JS -->
+    <script src="app.js"></script>
+</body>
+</html>

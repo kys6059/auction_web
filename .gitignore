@@ -1,0 +1,15 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Local environments
+.env
+.env.local
+
+# User Test Directory (Excluded from git as per user rule)
+test/
+/test
+
+# IDE configs
+.vscode/
+.idea/
