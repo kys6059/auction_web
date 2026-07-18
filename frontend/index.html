@@ -401,18 +401,10 @@
                         </table>
                     </div>
 
-                    <!-- Images Gallery Section (grid-cols-4 for smaller images, h-20 height) -->
-                    <div class="space-y-3">
-                        <div class="grid grid-cols-4 gap-3" id="bm-images-grid">
-                            <!-- Dynamic preview images -->
-                        </div>
-                        <button id="btn-toggle-gallery" class="w-full bg-slate-50 border border-slate-300 text-slate-600 hover:text-slate-900 hover:bg-slate-100 py-2 rounded-lg text-xs font-bold flex items-center justify-center space-x-1.5 transition-colors">
-                            <span>사진 펼쳐보기</span>
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                        </button>
-                        <!-- grid-cols-4 for expanded gallery and h-20 height for small size -->
-                        <div id="bm-gallery-expanded" class="hidden grid grid-cols-3 md:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                            <!-- Non-duplicate full images will load here -->
+                    <!-- Images Gallery Section (grid-cols-5 for 5 small images in a row) -->
+                    <div class="py-2">
+                        <div class="grid grid-cols-5 gap-2.5" id="bm-images-grid">
+                            <!-- Dynamic preview images (5 items) -->
                         </div>
                     </div>
                 </div>

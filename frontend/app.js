@@ -493,54 +493,29 @@ function renderCaseDetail(data) {
         });
     }
 
-    // 2. Images Gallery & Toggle Section
+    // 2. Images Gallery (Show exactly 5 images in a single row)
     const imagesGrid = document.getElementById('bm-images-grid');
-    const expandedGallery = document.getElementById('bm-gallery-expanded');
-    const btnToggleGallery = document.getElementById('btn-toggle-gallery');
-    
     imagesGrid.innerHTML = '';
-    expandedGallery.innerHTML = '';
-    expandedGallery.classList.add('hidden');
-    btnToggleGallery.querySelector('span').textContent = '사진 펼쳐보기';
-    btnToggleGallery.querySelector('svg').classList.remove('rotate-180');
 
     let year = '';
     const yearMatch = b.case_no.match(/^(\d{4})/);
     if (yearMatch) year = yearMatch[1];
     
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 1; i <= 5; i++) {
         const img = document.createElement('img');
         const filename = i === 1 ? `${b.case_no}_${b.item_no || 1}.jpg` : `${b.case_no}_${b.item_no || 1}_${i}.jpg`;
         img.src = `${apiBaseUrl}/images/${encodeURIComponent(b.court_name)}/${year}/${encodeURIComponent(filename)}`;
         img.alt = '경매 사진';
-        img.className = 'h-20 w-full object-cover rounded-lg border border-slate-200 bg-slate-100 shadow-sm';
+        img.className = 'h-16 w-full object-cover rounded-lg border border-slate-200 bg-slate-100 shadow-sm';
         img.onerror = function() {
-            this.src = 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80';
+            if (i > 1) {
+                this.style.display = 'none';
+            } else {
+                this.src = 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80';
+            }
         };
         imagesGrid.appendChild(img);
     }
-
-    for (let i = 5; i <= 12; i++) {
-        const img = document.createElement('img');
-        const filename = `${b.case_no}_${b.item_no || 1}_${i}.jpg`;
-        img.src = `${apiBaseUrl}/images/${encodeURIComponent(b.court_name)}/${year}/${encodeURIComponent(filename)}`;
-        img.alt = '상세 사진';
-        img.className = 'w-full h-20 object-cover rounded-lg border border-slate-200 bg-slate-100 shadow-sm';
-        img.onerror = function() { this.style.display = 'none'; };
-        expandedGallery.appendChild(img);
-    }
-
-    btnToggleGallery.onclick = function() {
-        if (expandedGallery.classList.contains('hidden')) {
-            expandedGallery.classList.remove('hidden');
-            btnToggleGallery.querySelector('span').textContent = '사진 접기';
-            btnToggleGallery.querySelector('svg').classList.add('rotate-180');
-        } else {
-            expandedGallery.classList.add('hidden');
-            btnToggleGallery.querySelector('span').textContent = '사진 펼쳐보기';
-            btnToggleGallery.querySelector('svg').classList.remove('rotate-180');
-        }
-    };
 
     // 3. Valuation Diagram (Assumed deposit value chain & Formula)
     const valAlert = document.getElementById('val-alert-container');
