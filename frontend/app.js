@@ -2,7 +2,7 @@
 let currentPage = 1;
 let currentLimit = 24;
 let totalCases = 0;
-let apiBaseUrl = 'http://localhost:8000'; // 백엔드 API 주소
+let apiBaseUrl = window.location.protocol === 'file:' ? 'http://localhost:8000' : ''; // 접속 프로토콜에 맞춰 동적 할당
 
 // DOM Elements
 const selectCourt = document.getElementById('filter-court');

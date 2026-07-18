@@ -6,7 +6,12 @@ from service import get_filters_data, get_cases_list, get_case_detail_data
 # .env 로드
 load_dotenv()
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder='../frontend', static_url_path='')
+
+@app.route('/')
+def index():
+    return app.send_static_file('index.html')
+
 
 # CORS 헤더 수동 추가 (오프라인 환경이라 flask_cors 패키지 부재 가능성에 대한 대비)
 @app.after_request
