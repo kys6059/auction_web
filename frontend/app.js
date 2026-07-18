@@ -111,6 +111,7 @@ async function init() {
     registerFilterEvents();
     registerFavoriteEvents();
     registerScrollEvents();
+    registerImageZoomEvents();
     
     await loadFilters();
     loadCases();
@@ -266,6 +267,36 @@ function registerScrollEvents() {
             currentPage++;
             loadCases(true);
         }
+    });
+}
+
+// 6. Image Zoom Modal Event Binding
+function registerImageZoomEvents() {
+    const imagesGrid = document.getElementById('bm-images-grid');
+    const imageModal = document.getElementById('image-modal');
+    const modalImg = document.getElementById('modal-img');
+
+    if (!imagesGrid || !imageModal || !modalImg) return;
+
+    imagesGrid.addEventListener('click', (e) => {
+        if (e.target && e.target.tagName === 'IMG') {
+            modalImg.src = e.target.src;
+            imageModal.classList.remove('hidden');
+            // scale micro-animation
+            modalImg.classList.add('scale-95');
+            setTimeout(() => {
+                modalImg.classList.remove('scale-95');
+                modalImg.classList.add('scale-100');
+            }, 10);
+        }
+    });
+
+    imageModal.addEventListener('click', () => {
+        modalImg.classList.remove('scale-100');
+        modalImg.classList.add('scale-95');
+        setTimeout(() => {
+            imageModal.classList.add('hidden');
+        }, 150);
     });
 }
 
@@ -446,7 +477,7 @@ function renderCaseDetail(data) {
     // Header values
     document.getElementById('bm-case-no').textContent = b.case_no;
     document.getElementById('bm-court').textContent = `*${b.court_name}`;
-    document.getElementById('bm-date').textContent = `*매각기일: ${formatDate(b.auction_date)}`;
+    document.getElementById('bm-date').textContent = formatDate(b.auction_date);
     document.getElementById('bm-department').textContent = `*${b.department || '경매계'}`;
 
     // Table values mapping
@@ -591,7 +622,7 @@ function renderCaseDetail(data) {
         }
     }
     
-    document.getElementById('summaryMinBid').innerHTML = `${formatCurrency(minBidPrice)}원<div class="text-[10px] font-semibold text-rose-500 mt-1">(${pct}%, ${uchalStr})</div>`;
+    document.getElementById('summaryMinBid').innerHTML = `${formatCurrency(minBidPrice)}원<div class="text-xs font-semibold text-rose-500 mt-1">(${pct}%, ${uchalStr})</div>`;
     
     const summaryAssumed = document.getElementById('summaryAssumed');
     const summaryActual = document.getElementById('summaryActual');
@@ -617,7 +648,7 @@ function renderCaseDetail(data) {
         summaryActual.textContent = formatCurrency(actualValue) + '원';
         summaryActual.className = "font-bold text-emerald-600 text-sm";
         
-        summaryProfit.innerHTML = `${formatCurrency(profitValue)}원<div class="text-[10px] font-bold mt-1">(${profitPctStr})</div>`;
+        summaryProfit.innerHTML = `${formatCurrency(profitValue)}원<div class="text-xs font-bold mt-1">(${profitPctStr})</div>`;
         summaryProfit.className = profitValue < 0 ? "font-bold text-rose-600 text-sm" : "font-bold text-amber-600 text-sm";
     }
 
@@ -707,7 +738,7 @@ function renderCaseDetail(data) {
                 saleSummaryActual.textContent = formatCurrency(saleActualValue) + '원';
                 saleSummaryActual.className = "font-bold text-emerald-600 text-sm";
                 
-                saleSummaryProfit.innerHTML = `${formatCurrency(saleProfitValue)}원<div class="text-[10px] font-bold mt-1">(${saleProfitPctStr})</div>`;
+                saleSummaryProfit.innerHTML = `${formatCurrency(saleProfitValue)}원<div class="text-xs font-bold mt-1">(${saleProfitPctStr})</div>`;
                 saleSummaryProfit.className = saleProfitValue < 0 ? "font-bold text-rose-600 text-sm" : "font-bold text-amber-600 text-sm";
             }
         } else {
@@ -755,11 +786,11 @@ function renderCaseDetail(data) {
             <div class="space-y-4 text-xs text-slate-600">
                 <div class="grid grid-cols-2 gap-4 border-b border-slate-200 pb-3 text-slate-700">
                     <div>
-                        <span class="text-slate-500 block font-semibold text-[11px]">말소기준 최선순위 권리일</span>
+                        <span class="text-slate-500 block font-semibold text-xs">말소기준 최선순위 권리일</span>
                         <span class="font-bold text-slate-800 text-xs">${spec.top_priority_setting_date || '-'}</span>
                     </div>
                     <div>
-                        <span class="text-slate-500 block font-semibold text-[11px]">명세서 작성일자</span>
+                        <span class="text-slate-500 block font-semibold text-xs">명세서 작성일자</span>
                         <span class="font-bold text-slate-800 text-xs">${spec.written_date || '-'}</span>
                     </div>
                 </div>
