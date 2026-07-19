@@ -542,9 +542,11 @@ function renderListItems(cases) {
         const assumedDeposit = parseFloat(c.total_assumed_deposit) || 0;
         const actualValue = appraisal - assumedDeposit;
         const profitValue = actualValue - minBid;
-        let profitPctHtml = '';
-        if (c.is_analysis_failed) {
+        let profitPctHtml = '-';
+        if (c.is_collection_failed) {
             profitPctHtml = `<span class="text-rose-500 font-bold mt-1 text-[calc(10.5px*var(--list-scale,1))] whitespace-nowrap">판단불가</span>`;
+        } else if (c.is_analysis_failed) {
+            profitPctHtml = `<span class="text-rose-500 font-bold mt-1 text-[calc(10.5px*var(--list-scale,1))] whitespace-nowrap">분석 불가</span>`;
         } else if (appraisal > 0) {
             const profitPct = Math.round((profitValue / appraisal) * 100);
             if (profitPct > 0) {
@@ -761,7 +763,7 @@ function renderCaseDetail(data) {
     const hasShamTenantFamily = data.has_sham_tenant_family_warning || false;
     const hasHugWaiverApplied = data.has_hug_waiver_applied || false;
     const isAnalysisFailed = data.is_analysis_failed || false;
-    const isCollectionFailed = (t.length === 0) || (!spec || !spec.top_priority_setting_date || spec.top_priority_setting_date.trim() === '');
+    const isCollectionFailed = data.is_collection_failed || false;
     
     const actualValue = appraisalValue - assumedDeposit;
     const profitValue = actualValue - minBidPrice;

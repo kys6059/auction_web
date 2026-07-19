@@ -115,10 +115,13 @@ def get_cases_list(filters, page=1, limit=50):
                b.appraisal_value, b.min_bid_price, b.uchal_count, b.auction_date, b.status, b.created_at as last_updated,
                b.building_area, b.land_area, b.commencement_date, b.sale_price,
                a.tenant_status, a.total_assumed_deposit, a.eviction_difficulty, a.eviction_score,
-               a.daehang_tenant_count, a.non_daehang_tenant_count, a.total_non_daehang_deposit, a.has_hug_waiver_applied
+               a.daehang_tenant_count, a.non_daehang_tenant_count, a.total_non_daehang_deposit, a.has_hug_waiver_applied,
+               s.top_priority_setting_date
         FROM auction_basic b
         LEFT JOIN auction_tenant_analysis a
           ON b.court_name = a.court_name AND b.case_no = a.case_no AND b.item_no = a.item_no
+        LEFT JOIN auction_sale_spec s
+          ON b.court_name = s.court_name AND b.case_no = s.case_no AND b.item_no = s.item_no
         WHERE 1=1
     """
     params = []
@@ -197,12 +200,21 @@ def get_cases_list(filters, page=1, limit=50):
             params.append(result_status)
             
     if tenant_status_filters:
-        placeholders = ','.join(['?'] * len(tenant_status_filters))
-        query += f" AND (a.tenant_status IN ({placeholders})"
-        if "임차인없음" in tenant_status_filters:
-            query += " AND (a.tenant_status != '임차인없음' OR coalesce(a.is_analysis_failed, 0) = 0)"
-        query += ")"
-        params.extend(tenant_status_filters)
+        conditions = []
+        if '대항력있음' in tenant_status_filters:
+            conditions.append("(a.tenant_status = '대항력있음' AND (coalesce(a.total_assumed_deposit, 0) > 0 OR coalesce(a.has_unconfirmed_daehang, 0) = 1 OR coalesce(a.has_unknown_deposit, 0) = 1 OR coalesce(a.eviction_difficulty, 1) > 1))")
+        if '대항력없음' in tenant_status_filters:
+            conditions.append("(a.tenant_status = '대항력없음' OR (a.tenant_status = '대항력있음' AND coalesce(a.total_assumed_deposit, 0) = 0 AND coalesce(a.has_unconfirmed_daehang, 0) = 0 AND coalesce(a.has_unknown_deposit, 0) = 0 AND coalesce(a.eviction_difficulty, 1) = 1))")
+        if '임차인없음' in tenant_status_filters:
+            conditions.append("(a.tenant_status = '임차인없음' AND coalesce(a.is_analysis_failed, 0) = 0 AND s.top_priority_setting_date IS NOT NULL AND trim(s.top_priority_setting_date) != '')")
+        
+        if conditions:
+            query += f" AND ({' OR '.join(conditions)})"
+        else:
+            # Fallback if somehow an invalid filter came through
+            placeholders = ','.join(['?'] * len(tenant_status_filters))
+            query += f" AND a.tenant_status IN ({placeholders})"
+            params.extend(tenant_status_filters)
         
     if eviction_difficulty_filter:
         try:
@@ -233,17 +245,19 @@ def get_cases_list(filters, page=1, limit=50):
         try:
             min_pct = float(min_profit_pct_filter)
             query += """
-                AND b.appraisal_value > 0
-                AND (
+                 AND b.appraisal_value > 0
+                 AND (
                     (coalesce(a.is_analysis_failed, 0) = 1 AND -100.0 >= ?)
-                    OR 
-                    (a.has_unknown_deposit = 0 
-                     AND coalesce(a.is_analysis_failed, 0) = 0 
-                     AND ((CAST(b.appraisal_value AS REAL) - COALESCE(a.total_assumed_deposit, 0) - CAST(b.min_bid_price AS REAL)) / CAST(b.appraisal_value AS REAL) * 100.0) >= ?)
-                )
+                    OR ((s.top_priority_setting_date IS NULL OR trim(s.top_priority_setting_date) = '') AND -100.0 >= ?)
+                    OR (
+                     coalesce(a.is_analysis_failed, 0) = 0 
+                     AND s.top_priority_setting_date IS NOT NULL AND trim(s.top_priority_setting_date) != ''
+                     AND coalesce(a.has_unknown_deposit, 0) = 0 
+                     AND ((CAST(b.appraisal_value AS REAL) - COALESCE(a.total_assumed_deposit, 0) - CAST(b.min_bid_price AS REAL)) / CAST(b.appraisal_value AS REAL) * 100.0) >= ?
+                    )
+                 )
             """
-            params.append(min_pct)
-            params.append(min_pct)
+            params.extend([min_pct, min_pct, min_pct])
         except ValueError:
             pass
             
@@ -252,7 +266,13 @@ def get_cases_list(filters, page=1, limit=50):
     with get_db_connection() as conn:
         cursor = conn.cursor()
         cursor.execute(query, params)
-        cases = [dict(row) for row in cursor.fetchall()]
+        cases = []
+        for row in cursor.fetchall():
+            d = dict(row)
+            t_status = d.get('tenant_status')
+            top_date = d.get('top_priority_setting_date')
+            d['is_collection_failed'] = 1 if ((t_status == '임차인없음' or not t_status) and (top_date is None or str(top_date).strip() == '')) else 0
+            cases.append(d)
     
     total_count = len(cases)
     start_idx = (page - 1) * limit
@@ -418,5 +438,6 @@ def get_case_detail_data(court_name, case_no, item_no):
         "has_sham_tenant_family_warning": fin.get('has_sham_tenant_family_warning', False),
         "has_hug_waiver_applied": fin.get('has_hug_waiver_applied', False),
         "is_analysis_failed": fin.get('is_analysis_failed', False),
+        "is_collection_failed": True if ((fin.get('tenant_status') == '임차인없음' or not fin.get('tenant_status')) and (not sale_spec or not sale_spec.get('top_priority_setting_date') or str(sale_spec.get('top_priority_setting_date')).strip() == '')) else False,
         "fin_sale": fin_sale
     }
