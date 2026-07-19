@@ -95,11 +95,11 @@ function formatDate(dateStr) {
 function getEvictionDifficultyText(difficulty) {
     const texts = {
         0: '⚪ 분석불가',
-        1: '🟢 매우 쉬움 (1단계)',
-        2: '🟢 쉬움 (2단계)',
-        3: '🔵 보통 (3단계)',
-        4: '🟠 어려움 (4단계)',
-        5: '🔴 매우 어려움 (5단계)'
+        1: '🟢 안전',
+        2: '🟢 양호',
+        3: '🔵 보통',
+        4: '🟠 주의',
+        5: '🔴 고주의'
     };
     return texts[difficulty] || texts[0];
 }
@@ -802,7 +802,7 @@ function renderCaseDetail(data) {
     const evictionDifficulty = b.eviction_difficulty !== undefined && b.eviction_difficulty !== null ? b.eviction_difficulty : 0;
     const nonDaehangCount = b.non_daehang_tenant_count || 0;
     const nonDaehangDeposit = b.total_non_daehang_deposit || 0;
-    const difficultyNames = { 0: "분석 불가", 1: "매우 쉬움 (1단계)", 2: "쉬움 (2단계)", 3: "보통 (3단계)", 4: "어려움 (4단계)", 5: "매우 어려움 (5단계)" };
+    const difficultyNames = { 0: "분석 불가", 1: "안전", 2: "양호", 3: "보통", 4: "주의", 5: "고주의" };
     const difficultyName = difficultyNames[evictionDifficulty] || "분석 불가";
     
     const diffEl = document.getElementById('summaryEvictionDifficulty');
