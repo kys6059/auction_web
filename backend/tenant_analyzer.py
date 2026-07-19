@@ -383,6 +383,8 @@ def calculate_assumed_deposit(tenants, basic_info=None, sale_spec=None):
                 is_record_daehang = False
             elif '있음' in daehang_attr:
                 is_record_daehang = True
+            elif '없음' in daehang_attr:
+                is_record_daehang = False
             elif top_priority_num and move_in_num:
                 if move_in_num < top_priority_num:
                     is_record_daehang = True
