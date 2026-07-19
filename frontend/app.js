@@ -543,7 +543,9 @@ function renderListItems(cases) {
         const actualValue = appraisal - assumedDeposit;
         const profitValue = actualValue - minBid;
         let profitPctHtml = '';
-        if (appraisal > 0) {
+        if (c.is_analysis_failed) {
+            profitPctHtml = `<span class="text-rose-500 font-bold mt-1 text-[calc(10.5px*var(--list-scale,1))] whitespace-nowrap">판단불가</span>`;
+        } else if (appraisal > 0) {
             const profitPct = Math.round((profitValue / appraisal) * 100);
             if (profitPct > 0) {
                 profitPctHtml = `<span class="text-blue-500 font-bold mt-1 text-[calc(10.5px*var(--list-scale,1))] whitespace-nowrap">예상+${profitPct}%</span>`;

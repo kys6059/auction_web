@@ -198,7 +198,10 @@ def get_cases_list(filters, page=1, limit=50):
             
     if tenant_status_filters:
         placeholders = ','.join(['?'] * len(tenant_status_filters))
-        query += f" AND a.tenant_status IN ({placeholders})"
+        query += f" AND (a.tenant_status IN ({placeholders})"
+        if "임차인없음" in tenant_status_filters:
+            query += " AND (a.tenant_status != '임차인없음' OR coalesce(a.is_analysis_failed, 0) = 0)"
+        query += ")"
         params.extend(tenant_status_filters)
         
     if eviction_difficulty_filter:
@@ -231,10 +234,15 @@ def get_cases_list(filters, page=1, limit=50):
             min_pct = float(min_profit_pct_filter)
             query += """
                 AND b.appraisal_value > 0
-                AND a.has_unknown_deposit = 0
-                AND a.is_analysis_failed = 0
-                AND ((CAST(b.appraisal_value AS REAL) - COALESCE(a.total_assumed_deposit, 0) - CAST(b.min_bid_price AS REAL)) / CAST(b.appraisal_value AS REAL) * 100.0) >= ?
+                AND (
+                    (coalesce(a.is_analysis_failed, 0) = 1 AND -100.0 >= ?)
+                    OR 
+                    (a.has_unknown_deposit = 0 
+                     AND coalesce(a.is_analysis_failed, 0) = 0 
+                     AND ((CAST(b.appraisal_value AS REAL) - COALESCE(a.total_assumed_deposit, 0) - CAST(b.min_bid_price AS REAL)) / CAST(b.appraisal_value AS REAL) * 100.0) >= ?)
+                )
             """
+            params.append(min_pct)
             params.append(min_pct)
         except ValueError:
             pass
