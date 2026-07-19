@@ -33,7 +33,7 @@ def mask_name(name):
     return name[0] + "*" * (len(name) - 2) + name[-1]
 
 def get_filters_data():
-    """검색 필터에 표시할 법원, 물건유형, 시도, 유찰횟수 목록 조회"""
+    """검색 필터에 표시할 법원, 물건유형, 시도, 시군구, 유찰횟수 목록 조회"""
     with get_db_connection() as conn:
         cursor = conn.cursor()
         
@@ -43,8 +43,47 @@ def get_filters_data():
         cursor.execute("SELECT DISTINCT item_type FROM auction_basic WHERE item_type IS NOT NULL AND item_type != ''")
         item_types = [row['item_type'] for row in cursor.fetchall()]
         
+        # 시도 정렬 순서 (서울 부산 대구 인천 광주 대전 울산 세종 경기 강원 충북 충남 전북 전남 경북 경남 제주)
+        sido_order = ["서울특별시", "부산광역시", "대구광역시", "인천광역시", "광주광역시", "대전광역시", "울산광역시", "세종특별자치시", "경기도", "강원특별자치도", "충청북도", "충청남도", "전북특별자치도", "전라남도", "경상북도", "경상남도", "제주특별자치도"]
         cursor.execute("SELECT DISTINCT addr_sido FROM auction_basic WHERE addr_sido IS NOT NULL AND addr_sido != ''")
-        sidos = [row['addr_sido'] for row in cursor.fetchall()]
+        sidos_raw = [row['addr_sido'] for row in cursor.fetchall()]
+        
+        valid_sidos = set()
+        for s in sidos_raw:
+            if s == "강원도": s = "강원특별자치도"
+            if s == "전라북도": s = "전북특별자치도"
+            if s in sido_order:
+                valid_sidos.add(s)
+                
+        sidos = sorted(list(valid_sidos), key=lambda x: sido_order.index(x))
+        
+        # 시도별 시군구 매핑
+        cursor.execute("SELECT DISTINCT addr_sido, addr_sigungu FROM auction_basic WHERE addr_sido IS NOT NULL AND addr_sigungu IS NOT NULL")
+        sigungu_map = {}
+        for row in cursor.fetchall():
+            sido = row['addr_sido']
+            sigungu = row['addr_sigungu']
+            
+            if sido == "강원도": sido = "강원특별자치도"
+            if sido == "전라북도": sido = "전북특별자치도"
+            
+            if sido not in sigungu_map:
+                sigungu_map[sido] = set()
+            sigungu_map[sido].add(sigungu)
+            
+        # set을 list로 변환
+        for sido in sigungu_map:
+            sigungu_map[sido] = list(sigungu_map[sido])
+            
+        # 수원시 등 시군구가 2단어인 경우 첫번째 단어(수원시)도 추가
+        for sido, sigungu_list in sigungu_map.items():
+            extra_cities = set()
+            for sigungu in sigungu_list:
+                parts = sigungu.split()
+                if len(parts) > 1 and parts[0].endswith('시'):
+                    extra_cities.add(parts[0])
+            sigungu_list.extend(list(extra_cities))
+            sigungu_map[sido] = sorted(list(set(sigungu_list)))
         
         cursor.execute("SELECT DISTINCT uchal_count FROM auction_basic WHERE uchal_count IS NOT NULL AND uchal_count != ''")
         uchal_counts = [row['uchal_count'] for row in cursor.fetchall()]
@@ -52,7 +91,8 @@ def get_filters_data():
     return {
         'courts': sorted(courts),
         'item_types': sorted(item_types),
-        'sidos': sorted(sidos),
+        'sidos': sidos,
+        'sigungu_map': sigungu_map,
         'uchal_counts': sorted(uchal_counts, key=sort_uchal_key)
     }
 
@@ -71,11 +111,11 @@ def get_cases_list(filters, page=1, limit=50):
     eviction_difficulty_filter = filters.get('eviction_difficulty')
     
     query = """
-        SELECT b.court_name, b.case_no, b.item_no, b.item_type, b.addr_sido as sido, b.addr_sigungu as sigungu, b.addr_dong as dong, b.apt_name,
+        SELECT b.court_name, b.case_no, b.item_no, b.item_type, b.address_full, b.addr_sido as sido, b.addr_sigungu as sigungu, b.addr_dong as dong, b.apt_name,
                b.appraisal_value, b.min_bid_price, b.uchal_count, b.auction_date, b.status, b.created_at as last_updated,
                b.building_area, b.land_area, b.commencement_date, b.sale_price,
                a.tenant_status, a.total_assumed_deposit, a.eviction_difficulty, a.eviction_score,
-               a.daehang_tenant_count, a.non_daehang_tenant_count, a.total_non_daehang_deposit
+               a.daehang_tenant_count, a.non_daehang_tenant_count, a.total_non_daehang_deposit, a.has_hug_waiver_applied
         FROM auction_basic b
         LEFT JOIN auction_tenant_analysis a
           ON b.court_name = a.court_name AND b.case_no = a.case_no AND b.item_no = a.item_no
@@ -90,15 +130,56 @@ def get_cases_list(filters, page=1, limit=50):
         query += " AND b.item_type = ?"
         params.append(item_type)
     if sido:
-        query += " AND b.addr_sido = ?"
-        params.append(sido)
-    if exclude_uchals:
-        placeholders = ','.join(['?'] * len(exclude_uchals))
-        query += f" AND b.uchal_count NOT IN ({placeholders})"
-        params.extend(exclude_uchals)
+        if sido == "강원특별자치도":
+            query += " AND b.addr_sido IN ('강원특별자치도', '강원도')"
+        elif sido == "전북특별자치도":
+            query += " AND b.addr_sido IN ('전북특별자치도', '전라북도')"
+        else:
+            query += " AND b.addr_sido = ?"
+            params.append(sido)
+    if filters.get('sigungu'):
+        # 시군구가 수원시처럼 구를 포함하는 경우 대비 (예: 수원시 권선구)
+        query += " AND b.addr_sigungu LIKE ?"
+        params.append(f"{filters.get('sigungu')}%")
+    # if exclude_uchals:
+    #     placeholders = ','.join(['?'] * len(exclude_uchals))
+    #     query += f" AND b.uchal_count NOT IN ({placeholders})"
+    #     params.extend(exclude_uchals)
+    uchal_min = filters.get('uchal_min')
+    uchal_max = filters.get('uchal_max')
+    if uchal_min or uchal_max:
+        # DB의 문자열 중 이상한 문자나 띄어쓰기로 인해 SQLite CAST가 실패할 수 있으므로,
+        # 파이썬 정규식을 이용해 고유 문자열들을 필터링한 후 IN 조건으로 검색합니다.
+        with get_db_connection() as cconn:
+            c_cursor = cconn.cursor()
+            c_cursor.execute("SELECT DISTINCT uchal_count FROM auction_basic WHERE uchal_count IS NOT NULL")
+            all_uchals = [r['uchal_count'] for r in c_cursor.fetchall()]
+            
+        valid_uchal_strs = []
+        for u_str in all_uchals:
+            if '신건' in u_str:
+                num = 0
+            else:
+                m = re.search(r'\d+', u_str)
+                num = int(m.group()) if m else -1
+                
+            if num == -1: continue
+            
+            if uchal_min and num < int(uchal_min): continue
+            if uchal_max and num > int(uchal_max): continue
+            
+            valid_uchal_strs.append(u_str)
+            
+        if valid_uchal_strs:
+            placeholders = ','.join(['?'] * len(valid_uchal_strs))
+            query += f" AND b.uchal_count IN ({placeholders})"
+            params.extend(valid_uchal_strs)
+        else:
+            query += " AND 1=0"
+            
     if search:
-        query += " AND (b.case_no LIKE ? OR b.addr_sido || ' ' || b.addr_sigungu || ' ' || b.addr_dong || ' ' || COALESCE(b.apt_name, '') LIKE ?)"
-        params.extend([f"%{search}%", f"%{search}%"])
+        query += " AND (b.case_no LIKE ? OR b.address_full LIKE ? OR b.apt_name LIKE ?)"
+        params.extend([f"%{search}%", f"%{search}%", f"%{search}%"])
         
     if start_date:
         query += " AND substr(b.auction_date, 1, 10) >= ?"
@@ -109,11 +190,11 @@ def get_cases_list(filters, page=1, limit=50):
         params.append(end_date.replace('-', '.'))
         
     if result_status:
-        if result_status in ['매각', '유찰']:
+        if result_status == '진행':
+            query += " AND (b.status IS NULL OR b.status = '' OR b.status = '진행')"
+        elif result_status in ['매각', '유찰']:
             query += " AND b.status = ?"
             params.append(result_status)
-        elif result_status == '기타':
-            query += " AND b.status != '매각' AND b.status != '유찰'"
             
     if tenant_status_filters:
         placeholders = ','.join(['?'] * len(tenant_status_filters))
@@ -127,6 +208,23 @@ def get_cases_list(filters, page=1, limit=50):
             params.append(diff_val)
         except ValueError:
             pass
+            
+    if filters.get('appraisal_min'):
+        query += " AND CAST(b.appraisal_value AS REAL) >= ?"
+        params.append(int(filters.get('appraisal_min')) * 10000000)
+    if filters.get('appraisal_max'):
+        query += " AND CAST(b.appraisal_value AS REAL) <= ?"
+        params.append(int(filters.get('appraisal_max')) * 10000000)
+        
+    if filters.get('min_bid_min'):
+        query += " AND CAST(b.min_bid_price AS REAL) >= ?"
+        params.append(int(filters.get('min_bid_min')) * 10000000)
+    if filters.get('min_bid_max'):
+        query += " AND CAST(b.min_bid_price AS REAL) <= ?"
+        params.append(int(filters.get('min_bid_max')) * 10000000)
+        
+    if filters.get('hug_waiver') == 'true':
+        query += " AND a.has_hug_waiver_applied = 1"
         
     if min_profit_pct_filter:
         try:
@@ -141,7 +239,7 @@ def get_cases_list(filters, page=1, limit=50):
         except ValueError:
             pass
             
-    query += " ORDER BY b.created_at ASC"
+    query += " ORDER BY b.auction_date ASC"
     
     with get_db_connection() as conn:
         cursor = conn.cursor()
