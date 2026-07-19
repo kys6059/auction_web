@@ -2,7 +2,7 @@
 let currentPage = 1;
 let currentLimit = 15;
 let totalCases = 0;
-let apiBaseUrl = window.location.protocol === 'file:' ? 'http://localhost:8000' : ''; // 접속 프로토콜에 맞춰 동적 할당
+let apiBaseUrl = window.location.protocol === 'file:' ? 'http://localhost:8888' : ''; // 접속 프로토콜에 맞춰 동적 할당
 let selectedCourt = null;
 let selectedCaseNo = null;
 let selectedItemNo = null;
@@ -21,25 +21,35 @@ const paneMypageContainer = document.getElementById('pane-mypage-container');
 // DOM Elements - Splitter
 const filterBox = document.getElementById('filter-box');
 const splitter = document.getElementById('splitter');
+const ewSplitter = document.getElementById('ew-splitter');
+const leftPane = document.getElementById('left-pane');
 
 // DOM Elements - Filters
 const selectCourt = document.getElementById('filter-court');
 const selectItemType = document.getElementById('filter-item-type');
 const selectSido = document.getElementById('filter-sido');
+const selectSigungu = document.getElementById('filter-sigungu');
+const selectStatus = document.getElementById('filter-status');
+const inputUchalMin = document.getElementById('filter-uchal-min');
+const inputUchalMax = document.getElementById('filter-uchal-max');
 const inputSearch = document.getElementById('filter-search');
-const inputStartDate = document.getElementById('filter-start-date');
-const inputEndDate = document.getElementById('filter-end-date');
+const inputAppraisalMin = document.getElementById('filter-appraisal-min');
+const inputAppraisalMax = document.getElementById('filter-appraisal-max');
+const inputMinbidMin = document.getElementById('filter-minbid-min');
+const inputMinbidMax = document.getElementById('filter-minbid-max');
 const selectEviction = document.getElementById('filter-eviction');
 const rangeProfit = document.getElementById('filter-profit');
 const labelProfit = document.getElementById('label-profit');
+const checkboxHugWaiver = document.getElementById('filter-hug-waiver');
 const btnReset = document.getElementById('btn-reset');
 const btnApply = document.getElementById('btn-apply');
 const btnSaveSearch = document.getElementById('btn-save-search');
 
+let sigunguMap = {};
+
 // DOM Elements - List
 const cardsGrid = document.getElementById('cards-grid');
 const labelTotalCount = document.getElementById('total-count');
-const selectLimit = document.getElementById('select-limit');
 
 // DOM Elements - Detail Panel (BM Replica)
 const detailEmpty = document.getElementById('detail-empty');
@@ -88,10 +98,22 @@ function getEvictionDifficultyText(difficulty) {
         1: '🟢 매우 쉬움 (1단계)',
         2: '🟢 쉬움 (2단계)',
         3: '🔵 보통 (3단계)',
-        4: '🟡 어려움 (4단계)',
-        5: '🔴 매우 위험 (5단계)'
+        4: '🟠 어려움 (4단계)',
+        5: '🔴 매우 어려움 (5단계)'
     };
     return texts[difficulty] || texts[0];
+}
+
+function getEvictionDifficultyColorClass(difficulty) {
+    const colors = {
+        0: 'bg-slate-50 text-slate-600 border-slate-200',
+        1: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        2: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        3: 'bg-blue-50 text-blue-700 border-blue-200',
+        4: 'bg-orange-50 text-orange-600 border-orange-200',
+        5: 'bg-rose-50 text-rose-600 border-rose-200'
+    };
+    return colors[difficulty] || colors[0];
 }
 
 function getTenantStatusBadge(status) {
@@ -106,7 +128,7 @@ function getTenantStatusBadge(status) {
 // --- App Initialization ---
 async function init() {
     registerNavigationEvents();
-    registerSplitterEvents();
+    registerEwSplitterEvents();
     registerAccordionEvents();
     registerFilterEvents();
     registerFavoriteEvents();
@@ -139,40 +161,70 @@ function registerNavigationEvents() {
 }
 
 // 2. Drag Splitter (Adjust height of filter box)
-function registerSplitterEvents() {
-    let isDragging = false;
+
+function registerEwSplitterEvents() {
+    if (!ewSplitter || !leftPane) return;
+    let isEwDragging = false;
     
-    splitter.addEventListener('mousedown', (e) => {
-        isDragging = true;
-        splitter.classList.add('active');
-        document.body.style.cursor = 'ns-resize';
+    ewSplitter.addEventListener('mousedown', (e) => {
+        isEwDragging = true;
+        ewSplitter.classList.add('active');
+        document.body.style.cursor = 'ew-resize';
         document.body.style.userSelect = 'none';
     });
 
     document.addEventListener('mousemove', (e) => {
-        if (!isDragging) return;
-        
-        const mainRect = document.querySelector('main').getBoundingClientRect();
-        const relativeY = e.clientY - mainRect.top;
-        
-        const minHeight = 180;
-        const maxHeight = 550;
-        
-        let newHeight = relativeY;
-        if (newHeight < minHeight) newHeight = minHeight;
-        if (newHeight > maxHeight) newHeight = maxHeight;
-        
-        filterBox.style.height = `${newHeight}px`;
+        if (!isEwDragging) return;
+        const minWidth = 450;
+        const maxWidth = window.innerWidth * 0.7;
+        let newWidth = e.clientX;
+        if (newWidth < minWidth) newWidth = minWidth;
+        if (newWidth > maxWidth) newWidth = maxWidth;
+        leftPane.style.width = `${newWidth}px`;
     });
 
     document.addEventListener('mouseup', () => {
-        if (isDragging) {
-            isDragging = false;
-            splitter.classList.remove('active');
+        if (isEwDragging) {
+            isEwDragging = false;
+            ewSplitter.classList.remove('active');
             document.body.style.cursor = 'default';
             document.body.style.userSelect = 'auto';
         }
     });
+
+    const rightPane = document.getElementById('right-pane');
+    if (rightPane) {
+        const resizeObserver = new ResizeObserver(entries => {
+            for (let entry of entries) {
+                const width = entry.contentRect.width;
+                const baseWidth = 650; // 기준 너비를 넓혀서 확대 시작 시점을 늦춤
+                let scale = width / baseWidth;
+                if (scale < 1) scale = 1; 
+                if (scale > 1.15) scale = 1.15; // 최대 배율을 1.15배로 대폭 완화
+                
+                const detailWrapper = document.getElementById('detail-wrapper');
+                if (detailWrapper) {
+                    detailWrapper.style.zoom = scale;
+                }
+            }
+        });
+        resizeObserver.observe(rightPane);
+    }
+    
+    // 왼쪽 리스트 창도 ResizeObserver를 달아서, 초기 렌더링 시 넓어진 너비에 맞춰 폰트가 커지게 하고 창 너비 변화에 항상 동기화되게 함
+    if (leftPane) {
+        const leftResizeObserver = new ResizeObserver(entries => {
+            for (let entry of entries) {
+                const width = entry.contentRect.width;
+                const minWidth = 450;
+                let scale = width / minWidth;
+                if (scale < 1) scale = 1;
+                if (scale > 1.3) scale = 1.3;
+                document.documentElement.style.setProperty('--list-scale', scale);
+            }
+        });
+        leftResizeObserver.observe(leftPane);
+    }
 }
 
 // 3. Accordions (Collapse & Expand)
@@ -205,8 +257,38 @@ function registerFilterEvents() {
 
     selectCourt.addEventListener('change', () => { currentPage = 1; loadCases(false); });
     selectItemType.addEventListener('change', () => { currentPage = 1; loadCases(false); });
-    selectSido.addEventListener('change', () => { currentPage = 1; loadCases(false); });
+    selectSido.addEventListener('change', () => { 
+        // Update Sigungu
+        const sido = selectSido.value;
+        selectSigungu.innerHTML = '<option value="">전체 시/군/구</option>';
+        if (sido && sigunguMap[sido]) {
+            selectSigungu.disabled = false;
+            sigunguMap[sido].forEach(sigungu => {
+                const opt = document.createElement('option');
+                opt.value = sigungu; opt.textContent = sigungu;
+                selectSigungu.appendChild(opt);
+            });
+        } else {
+            selectSigungu.disabled = true;
+            selectSigungu.innerHTML = '<option value="">시/도 선택 필요</option>';
+        }
+        currentPage = 1; 
+        loadCases(false); 
+    });
+    selectSigungu.addEventListener('change', () => { currentPage = 1; loadCases(false); });
+    selectStatus.addEventListener('change', () => { currentPage = 1; loadCases(false); });
     selectEviction.addEventListener('change', () => { currentPage = 1; loadCases(false); });
+    checkboxHugWaiver.addEventListener('change', () => { currentPage = 1; loadCases(false); });
+    document.querySelectorAll('input[name="filter-tenant"]').forEach(cb => {
+        cb.addEventListener('change', () => { currentPage = 1; loadCases(false); });
+    });
+    [inputAppraisalMin, inputAppraisalMax, inputMinbidMin, inputMinbidMax, inputUchalMin, inputUchalMax].forEach(input => {
+        if (!input) return;
+        input.addEventListener('change', () => { currentPage = 1; loadCases(false); });
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') { currentPage = 1; loadCases(false); }
+        });
+    });
 
     rangeProfit.addEventListener('input', (e) => {
         labelProfit.textContent = `${e.target.value}%`;
@@ -221,17 +303,21 @@ function registerFilterEvents() {
         selectCourt.value = '';
         selectItemType.value = '';
         selectSido.value = '';
-        inputStartDate.value = '';
-        inputEndDate.value = '';
+        selectSigungu.value = '';
+        selectSigungu.disabled = true;
+        selectSigungu.innerHTML = '<option value="">시/도 선택 필요</option>';
+        selectStatus.value = '';
+        inputUchalMin.value = '';
+        inputUchalMax.value = '';
+        inputAppraisalMin.value = '';
+        inputAppraisalMax.value = '';
+        inputMinbidMin.value = '';
+        inputMinbidMax.value = '';
         selectEviction.value = '';
         rangeProfit.value = 0;
         labelProfit.textContent = '0%';
-        currentPage = 1;
-        loadCases(false);
-    });
-
-    selectLimit.addEventListener('change', (e) => {
-        currentLimit = parseInt(e.target.value);
+        checkboxHugWaiver.checked = false;
+        document.querySelectorAll('input[name="filter-tenant"]').forEach(cb => cb.checked = false);
         currentPage = 1;
         loadCases(false);
     });
@@ -239,15 +325,24 @@ function registerFilterEvents() {
     // Save Search Query to LocalStorage
     btnSaveSearch.addEventListener('click', () => {
         const queryLabel = inputSearch.value.trim() || `${selectCourt.value || '전체법원'} - ${selectItemType.value || '전체종류'}`;
+        const tenantFilters = Array.from(document.querySelectorAll('input[name="filter-tenant"]:checked')).map(cb => cb.value);
         const queryObj = {
             search: inputSearch.value.trim(),
             court: selectCourt.value,
             item_type: selectItemType.value,
             sido: selectSido.value,
-            start_date: inputStartDate.value,
-            end_date: inputEndDate.value,
+            sigungu: selectSigungu.value,
+            status: selectStatus.value,
+            uchal_min: inputUchalMin.value,
+            uchal_max: inputUchalMax.value,
+            appraisal_min: inputAppraisalMin.value,
+            appraisal_max: inputAppraisalMax.value,
+            minbid_min: inputMinbidMin.value,
+            minbid_max: inputMinbidMax.value,
             eviction: selectEviction.value,
-            profit: rangeProfit.value
+            profit: rangeProfit.value,
+            tenant: tenantFilters,
+            hug_waiver: checkboxHugWaiver.checked
         };
         
         let searches = JSON.parse(localStorage.getItem('saved_searches') || '[]');
@@ -260,10 +355,10 @@ function registerFilterEvents() {
 
 // 5. Infinite Scroll Event Binding
 function registerScrollEvents() {
-    cardsGrid.addEventListener('scroll', () => {
+    paneSearchContainer.addEventListener('scroll', () => {
         if (isLoading || !hasMore) return;
         
-        if (cardsGrid.scrollTop + cardsGrid.clientHeight >= cardsGrid.scrollHeight - 40) {
+        if (paneSearchContainer.scrollTop + paneSearchContainer.clientHeight >= paneSearchContainer.scrollHeight - 40) {
             currentPage++;
             loadCases(true);
         }
@@ -321,6 +416,10 @@ async function loadFilters() {
             opt.value = sido; opt.textContent = sido;
             selectSido.appendChild(opt);
         });
+        
+        sigunguMap = data.sigungu_map || {};
+        
+        // uchal_counts dropdown removed since we use min/max inputs
     } catch (e) {
         console.error("Error loading filters", e);
     }
@@ -358,10 +457,21 @@ async function loadCases(append = false) {
         if (selectCourt.value) queryParams.append('court', selectCourt.value);
         if (selectItemType.value) queryParams.append('item_type', selectItemType.value);
         if (selectSido.value) queryParams.append('sido', selectSido.value);
-        if (inputStartDate.value) queryParams.append('start_date', inputStartDate.value);
-        if (inputEndDate.value) queryParams.append('end_date', inputEndDate.value);
+        if (selectSigungu.value) queryParams.append('sigungu', selectSigungu.value);
+        if (selectStatus.value) queryParams.append('result_status', selectStatus.value);
+        if (inputUchalMin.value) queryParams.append('uchal_min', inputUchalMin.value);
+        if (inputUchalMax.value) queryParams.append('uchal_max', inputUchalMax.value);
+        if (inputAppraisalMin.value) queryParams.append('appraisal_min', inputAppraisalMin.value);
+        if (inputAppraisalMax.value) queryParams.append('appraisal_max', inputAppraisalMax.value);
+        if (inputMinbidMin.value) queryParams.append('min_bid_min', inputMinbidMin.value);
+        if (inputMinbidMax.value) queryParams.append('min_bid_max', inputMinbidMax.value);
         if (selectEviction.value) queryParams.append('eviction_difficulty', selectEviction.value);
         if (parseInt(rangeProfit.value) > 0) queryParams.append('min_profit_pct', rangeProfit.value);
+        if (checkboxHugWaiver.checked) queryParams.append('hug_waiver', 'true');
+        
+        document.querySelectorAll('input[name="filter-tenant"]:checked').forEach(cb => {
+            queryParams.append('tenant_status', cb.value);
+        });
 
         const response = await fetch(`${apiBaseUrl}/api/cases?${queryParams.toString()}`);
         const data = await response.json();
@@ -401,30 +511,108 @@ async function loadCases(append = false) {
 function renderListItems(cases) {
     cases.forEach(c => {
         const item = document.createElement('div');
-        item.className = 'p-3.5 bg-slate-50/50 border border-slate-200 hover:border-brand-500/50 hover:bg-slate-50 rounded-xl cursor-pointer transition-all flex justify-between items-start gap-4 shrink-0';
+        item.className = 'p-3 bg-white border border-slate-200 hover:border-brand-500 hover:bg-brand-50/20 rounded-xl cursor-pointer transition-all flex flex-col gap-2.5 shrink-0 shadow-sm';
         
         const safetyBadge = getTenantStatusBadge(c.tenant_status);
         const difficultyText = getEvictionDifficultyText(c.eviction_difficulty || 0);
+        const difficultyLabel = difficultyText.replace(/^[^\s]+\s+/, '').split(' (')[0];
+        const diffColorClass = getEvictionDifficultyColorClass(c.eviction_difficulty || 0);
 
         if (selectedCourt === c.court_name && selectedCaseNo === c.case_no && selectedItemNo === c.item_no) {
             item.classList.add('border-brand-500', 'bg-brand-50/20');
         }
 
+        const isSold = c.status === '매각';
+        const isFailed = c.status === '유찰';
+        const statusHtml = isSold ? `<span class="text-emerald-600 font-bold whitespace-nowrap">매각 ${formatCurrency(c.sale_price)}</span>` : 
+                           isFailed ? `<span class="text-rose-500 font-bold whitespace-nowrap">${c.status}</span>` : 
+                           (c.status && c.status !== '진행') ? `<span class="text-slate-600 font-bold whitespace-nowrap">${c.status}</span>` : '';
+                           
+        const address = c.address_full || `${c.sido || ''} ${c.sigungu || ''} ${c.dong || ''} ${c.apt_name || ''}`.trim();
+
+        // Calculate Pct & D-day
+        const appraisal = parseFloat(c.appraisal_value) || 0;
+        const minBid = parseFloat(c.min_bid_price) || 0;
+        let pct = 0;
+        if (appraisal > 0) {
+            pct = Math.round((minBid / appraisal) * 100);
+        }
+
+        // Calculate Minimum Profit Pct
+        const assumedDeposit = parseFloat(c.total_assumed_deposit) || 0;
+        const actualValue = appraisal - assumedDeposit;
+        const profitValue = actualValue - minBid;
+        let profitPctHtml = '';
+        if (appraisal > 0) {
+            const profitPct = Math.round((profitValue / appraisal) * 100);
+            if (profitPct > 0) {
+                profitPctHtml = `<span class="text-blue-500 font-bold mt-1 text-[calc(10.5px*var(--list-scale,1))] whitespace-nowrap">예상+${profitPct}%</span>`;
+            } else {
+                profitPctHtml = `<span class="text-slate-500 font-bold mt-1 text-[calc(10.5px*var(--list-scale,1))] whitespace-nowrap">예상${profitPct}%</span>`;
+            }
+        }
+
+        let ddayHtml = '';
+        let shortDate = '-';
+        if (c.auction_date) {
+            shortDate = c.auction_date.substring(2, 10).replace(/-/g, '.');
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const adParts = c.auction_date.substring(0, 10).split('-');
+            if (adParts.length === 3) {
+                const targetDate = new Date(parseInt(adParts[0]), parseInt(adParts[1])-1, parseInt(adParts[2]));
+                const diffTime = targetDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                
+                if (diffDays > 0) {
+                    ddayHtml = `<span class="text-rose-500 font-bold text-[calc(11px*var(--list-scale,1))]">입찰 ${diffDays}일전</span>`;
+                } else if (diffDays === 0) {
+                    ddayHtml = `<span class="text-rose-500 font-bold text-[calc(11px*var(--list-scale,1))]">오늘 입찰</span>`;
+                } else {
+                    ddayHtml = `<span class="text-slate-400 text-[calc(11px*var(--list-scale,1))]">기일 지남</span>`;
+                }
+            }
+        }
+
         item.innerHTML = `
-            <div class="space-y-2 flex-1 min-w-0">
-                <div class="flex items-center space-x-2">
-                    <span class="text-xs text-brand-700 font-bold bg-brand-50 px-2 py-0.5 rounded font-display border border-brand-100">${c.case_no} [${c.item_no}]</span>
-                    <span class="text-xs text-slate-500 font-bold truncate">${c.court_name}</span>
+            <div class="flex flex-col w-full gap-2">
+                <div class="flex justify-between items-start w-full gap-2">
+                    <div class="flex flex-col min-w-0 flex-1 pr-2">
+                        <div class="text-[calc(11px*var(--list-scale,1))] text-slate-500 mb-0.5">${c.item_type || '경매물건'}</div>
+                        <div class="flex items-center gap-2 mb-1 flex-wrap">
+                            <span class="text-[calc(15px*var(--list-scale,1))] text-blue-600 font-extrabold font-display">${c.case_no} <span class="text-rose-500">(${c.item_no})</span></span>
+                            <span class="px-1.5 py-0.5 rounded font-bold text-[calc(10px*var(--list-scale,1))] border ${diffColorClass}">${difficultyLabel}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4 shrink-0 items-start">
+                        <div class="flex flex-col gap-1.5">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <span class="px-1 py-0.5 bg-black text-white text-[calc(9px*var(--list-scale,1))] rounded font-bold leading-none">감</span>
+                                <span class="text-slate-700 text-[calc(12.5px*var(--list-scale,1))] text-right w-[calc(75px*var(--list-scale,1))]">${formatCurrency(c.appraisal_value)}</span>
+                            </div>
+                            <div class="flex items-center justify-end gap-1.5">
+                                <span class="px-1 py-0.5 bg-blue-500 text-white text-[calc(9px*var(--list-scale,1))] rounded font-bold leading-none">저</span>
+                                <span class="text-blue-500 font-bold text-[calc(12.5px*var(--list-scale,1))] text-right w-[calc(75px*var(--list-scale,1))]">${formatCurrency(c.min_bid_price)}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col gap-1 min-w-[calc(55px*var(--list-scale,1))] text-right text-[calc(11.5px*var(--list-scale,1))] text-slate-500 pt-0.5 items-end">
+                            <span>${c.uchal_count || '신건'}</span>
+                            <span>(${pct}%)</span>
+                            ${profitPctHtml}
+                        </div>
+
+                        <div class="flex flex-col gap-1 min-w-[calc(60px*var(--list-scale,1))] text-right text-[calc(11.5px*var(--list-scale,1))] pt-0.5 items-end">
+                            <span class="text-slate-600">${shortDate}</span>
+                            ${ddayHtml}
+                            ${statusHtml}
+                        </div>
+                    </div>
                 </div>
-                <h4 class="text-sm font-bold text-slate-800 truncate">${c.apt_name || c.item_type || '경매 물건'}</h4>
-                <div class="flex justify-between text-xs text-slate-500">
-                    <span>최저가: <strong class="text-rose-600 font-bold">${formatMoney(c.min_bid_price)}</strong></span>
-                    <span class="text-slate-400">감정: ${formatMoney(c.appraisal_value)}</span>
+                <div class="text-[calc(11.5px*var(--list-scale,1))] text-slate-800 leading-snug break-keep w-full truncate" title="${address}">
+                    ${address}
                 </div>
-            </div>
-            <div class="flex flex-col items-end space-y-1.5 shrink-0 text-xs font-semibold">
-                <span class="text-slate-500 font-bold">${c.uchal_count || '신건'}</span>
-                <span class="text-slate-400">${difficultyText.split(' ')[0]}</span>
             </div>
         `;
         
@@ -446,6 +634,9 @@ function renderListItems(cases) {
 
 // --- Load Case Detail (Right Pane) ---
 async function loadCaseDetail(court, caseNo, itemNo) {
+    const rightPane = document.getElementById('right-pane');
+    const savedScrollTop = rightPane ? rightPane.scrollTop : 0;
+
     detailEmpty.classList.add('hidden');
     detailWrapper.classList.add('hidden');
     detailLoader.classList.remove('hidden');
@@ -460,6 +651,13 @@ async function loadCaseDetail(court, caseNo, itemNo) {
         
         renderCaseDetail(data);
         addToRecentViews(data.basic);
+
+        // 이전 스크롤 위치 복원
+        if (rightPane) {
+            setTimeout(() => {
+                rightPane.scrollTop = savedScrollTop;
+            }, 0);
+        }
     } catch (e) {
         detailLoader.classList.add('hidden');
         detailEmpty.classList.remove('hidden');
@@ -561,6 +759,7 @@ function renderCaseDetail(data) {
     const hasShamTenantFamily = data.has_sham_tenant_family_warning || false;
     const hasHugWaiverApplied = data.has_hug_waiver_applied || false;
     const isAnalysisFailed = data.is_analysis_failed || false;
+    const isCollectionFailed = (t.length === 0) || (!spec || !spec.top_priority_setting_date || spec.top_priority_setting_date.trim() === '');
     
     const actualValue = appraisalValue - assumedDeposit;
     const profitValue = actualValue - minBidPrice;
@@ -603,7 +802,7 @@ function renderCaseDetail(data) {
     const evictionDifficulty = b.eviction_difficulty !== undefined && b.eviction_difficulty !== null ? b.eviction_difficulty : 0;
     const nonDaehangCount = b.non_daehang_tenant_count || 0;
     const nonDaehangDeposit = b.total_non_daehang_deposit || 0;
-    const difficultyNames = { 0: "분석 불가", 1: "매우 쉬움 (1단계)", 2: "쉬움 (2단계)", 3: "보통 (3단계)", 4: "어려움 (4단계)", 5: "매우 위험 (5단계)" };
+    const difficultyNames = { 0: "분석 불가", 1: "매우 쉬움 (1단계)", 2: "쉬움 (2단계)", 3: "보통 (3단계)", 4: "어려움 (4단계)", 5: "매우 어려움 (5단계)" };
     const difficultyName = difficultyNames[evictionDifficulty] || "분석 불가";
     
     const diffEl = document.getElementById('summaryEvictionDifficulty');
@@ -628,28 +827,35 @@ function renderCaseDetail(data) {
     const summaryActual = document.getElementById('summaryActual');
     const summaryProfit = document.getElementById('summaryProfit');
 
-    if (isAnalysisFailed) {
+    if (isCollectionFailed) {
+        summaryAssumed.textContent = '판단불가';
+        summaryAssumed.className = "text-rose-600 font-bold text-sm mb-1";
+        summaryActual.textContent = '판단불가';
+        summaryActual.className = "font-bold text-rose-600 text-xs";
+        summaryProfit.innerHTML = '판단불가';
+        summaryProfit.className = "font-bold text-rose-600 text-xs";
+    } else if (isAnalysisFailed) {
         summaryAssumed.textContent = '알 수 없음';
-        summaryAssumed.className = "text-rose-600 font-bold text-base mb-2";
+        summaryAssumed.className = "text-rose-600 font-bold text-sm mb-1";
         summaryActual.textContent = '분석 불가';
-        summaryActual.className = "font-bold text-rose-600 text-sm";
+        summaryActual.className = "font-bold text-rose-600 text-xs";
         summaryProfit.innerHTML = '분석 불가';
-        summaryProfit.className = "font-bold text-rose-600 text-sm";
+        summaryProfit.className = "font-bold text-rose-600 text-xs";
     } else if (hasUnknownDeposit) {
         summaryAssumed.textContent = formatCurrency(assumedDeposit) + '원 + α(미상)';
-        summaryAssumed.className = "text-rose-600 font-bold text-base mb-2";
+        summaryAssumed.className = "text-rose-600 font-bold text-sm mb-1";
         summaryActual.textContent = '판단할 수 없음';
-        summaryActual.className = "font-bold text-rose-600 text-sm";
+        summaryActual.className = "font-bold text-rose-600 text-xs";
         summaryProfit.innerHTML = '판단할 수 없음';
-        summaryProfit.className = "font-bold text-rose-600 text-sm";
+        summaryProfit.className = "font-bold text-rose-600 text-xs";
     } else {
         summaryAssumed.textContent = formatCurrency(assumedDeposit) + '원';
-        summaryAssumed.className = assumedDeposit > 0 ? "text-rose-600 font-bold text-base mb-2" : "text-slate-400 font-bold text-base mb-2";
+        summaryAssumed.className = assumedDeposit > 0 ? "text-rose-600 font-bold text-sm mb-1" : "text-slate-400 font-bold text-sm mb-1";
         summaryActual.textContent = formatCurrency(actualValue) + '원';
-        summaryActual.className = "font-bold text-emerald-600 text-sm";
+        summaryActual.className = "font-bold text-emerald-600 text-xs";
         
-        summaryProfit.innerHTML = `${formatCurrency(profitValue)}원<div class="text-xs font-bold mt-1">(${profitPctStr})</div>`;
-        summaryProfit.className = profitValue < 0 ? "font-bold text-rose-600 text-sm" : "font-bold text-amber-600 text-sm";
+        summaryProfit.innerHTML = `${formatCurrency(profitValue)}원<div class="text-[10px] font-bold mt-0.5">(${profitPctStr})</div>`;
+        summaryProfit.className = profitValue < 0 ? "font-bold text-rose-600 text-xs" : "font-bold text-amber-600 text-xs";
     }
 
     // --- [2] 실제 매각 결과 분석 매핑 ---
@@ -718,28 +924,35 @@ function renderCaseDetail(data) {
             const saleSummaryActual = document.getElementById('saleSummaryActual');
             const saleSummaryProfit = document.getElementById('saleSummaryProfit');
 
-            if (saleIsAnalysisFailed) {
+            if (isCollectionFailed) {
+                saleSummaryAssumed.textContent = '판단불가';
+                saleSummaryAssumed.className = "text-rose-600 font-bold text-sm mb-1";
+                saleSummaryActual.textContent = '판단불가';
+                saleSummaryActual.className = "font-bold text-rose-600 text-xs";
+                saleSummaryProfit.innerHTML = '판단불가';
+                saleSummaryProfit.className = "font-bold text-rose-600 text-xs";
+            } else if (saleIsAnalysisFailed) {
                 saleSummaryAssumed.textContent = '알 수 없음';
-                saleSummaryAssumed.className = "text-rose-600 font-bold text-base mb-2";
+                saleSummaryAssumed.className = "text-rose-600 font-bold text-sm mb-1";
                 saleSummaryActual.textContent = '분석 불가';
-                saleSummaryActual.className = "font-bold text-rose-600 text-sm";
+                saleSummaryActual.className = "font-bold text-rose-600 text-xs";
                 saleSummaryProfit.innerHTML = '분석 불가';
-                saleSummaryProfit.className = "font-bold text-rose-600 text-sm";
+                saleSummaryProfit.className = "font-bold text-rose-600 text-xs";
             } else if (saleHasUnknownDeposit) {
                 saleSummaryAssumed.textContent = formatCurrency(saleAssumedDeposit) + '원 + α(미상)';
-                saleSummaryAssumed.className = "text-rose-600 font-bold text-base mb-2";
+                saleSummaryAssumed.className = "text-rose-600 font-bold text-sm mb-1";
                 saleSummaryActual.textContent = '판단할 수 없음';
-                saleSummaryActual.className = "font-bold text-rose-600 text-sm";
+                saleSummaryActual.className = "font-bold text-rose-600 text-xs";
                 saleSummaryProfit.innerHTML = '판단할 수 없음';
-                saleSummaryProfit.className = "font-bold text-rose-600 text-sm";
+                saleSummaryProfit.className = "font-bold text-rose-600 text-xs";
             } else {
                 saleSummaryAssumed.textContent = formatCurrency(saleAssumedDeposit) + '원';
-                saleSummaryAssumed.className = saleAssumedDeposit > 0 ? "text-rose-600 font-bold text-base mb-2" : "text-slate-400 font-bold text-base mb-2";
+                saleSummaryAssumed.className = saleAssumedDeposit > 0 ? "text-rose-600 font-bold text-sm mb-1" : "text-slate-400 font-bold text-sm mb-1";
                 saleSummaryActual.textContent = formatCurrency(saleActualValue) + '원';
-                saleSummaryActual.className = "font-bold text-emerald-600 text-sm";
+                saleSummaryActual.className = "font-bold text-emerald-600 text-xs";
                 
-                saleSummaryProfit.innerHTML = `${formatCurrency(saleProfitValue)}원<div class="text-xs font-bold mt-1">(${saleProfitPctStr})</div>`;
-                saleSummaryProfit.className = saleProfitValue < 0 ? "font-bold text-rose-600 text-sm" : "font-bold text-amber-600 text-sm";
+                saleSummaryProfit.innerHTML = `${formatCurrency(saleProfitValue)}원<div class="text-[10px] font-bold mt-0.5">(${saleProfitPctStr})</div>`;
+                saleSummaryProfit.className = saleProfitValue < 0 ? "font-bold text-rose-600 text-xs" : "font-bold text-amber-600 text-xs";
             }
         } else {
             saleContainerEl.classList.add('hidden');
@@ -760,7 +973,7 @@ function renderCaseDetail(data) {
     const tenantsTbody = document.getElementById('tenants-tbody');
     tenantsTbody.innerHTML = '';
     if (t.length === 0) {
-        tenantsTbody.innerHTML = `<tr><td colspan="11" class="py-4 text-center text-slate-500 text-xs">법원 신고서상 신고된 임차인이 없습니다.</td></tr>`;
+        tenantsTbody.innerHTML = `<tr><td colspan="11" class="py-4 text-center font-bold text-rose-600 text-sm">수집 실패</td></tr>`;
     } else {
         t.forEach(item => {
             const tr = document.createElement('tr');
@@ -778,17 +991,17 @@ function renderCaseDetail(data) {
             }
 
             tr.innerHTML = `
-                <td class="py-3 px-4 font-bold text-slate-800">${item.tenant_name || '미상'}</td>
-                <td class="py-3 px-4 font-medium">${daehangHtml}</td>
-                <td class="py-3 px-4">${item.right_type || '-'}</td>
-                <td class="py-3 px-4">${item.occupied_part || '-'}</td>
-                <td class="py-3 px-4">${item.lease_period || '-'}</td>
-                <td class="py-3 px-4">${item.deposit ? item.deposit : '미상'}</td>
-                <td class="py-3 px-4">${item.rent || '-'}</td>
-                <td class="py-3 px-4">${item.move_in_date || '-'}</td>
-                <td class="py-3 px-4">${item.fixed_date || '-'}</td>
-                <td class="py-3 px-4">${item.dividend_req_date || '-'}</td>
-                <td class="py-3 px-4 text-xs text-slate-500">${item.info_source || '-'}</td>
+                <td class="py-2 px-3 font-bold text-slate-800">${item.tenant_name || '미상'}</td>
+                <td class="py-2 px-3 font-medium">${daehangHtml}</td>
+                <td class="py-2 px-3">${item.right_type || '-'}</td>
+                <td class="py-2 px-3">${item.occupied_part || '-'}</td>
+                <td class="py-2 px-3">${item.lease_period || '-'}</td>
+                <td class="py-2 px-3">${item.deposit ? item.deposit : '미상'}</td>
+                <td class="py-2 px-3">${item.rent || '-'}</td>
+                <td class="py-2 px-3">${item.move_in_date || '-'}</td>
+                <td class="py-2 px-3">${item.fixed_date || '-'}</td>
+                <td class="py-2 px-3">${item.dividend_req_date || '-'}</td>
+                <td class="py-2 px-3 text-xs text-slate-500">${item.info_source || '-'}</td>
             `;
             tenantsTbody.appendChild(tr);
         });
@@ -803,7 +1016,7 @@ function renderCaseDetail(data) {
                 <div class="grid grid-cols-2 gap-4 border-b border-slate-200 pb-3 text-slate-700">
                     <div>
                         <span class="text-slate-500 block font-semibold text-xs">말소기준 최선순위 권리일</span>
-                        <span class="font-bold text-slate-800 text-xs">${spec.top_priority_setting_date || '-'}</span>
+                        <span class="font-bold text-slate-800 text-xs">${spec.top_priority_setting_date ? spec.top_priority_setting_date : '<span class="text-rose-600">수집 실패</span>'}</span>
                     </div>
                     <div>
                         <span class="text-slate-500 block font-semibold text-xs">명세서 작성일자</span>
