@@ -140,8 +140,23 @@ def calculate_assumed_deposit(tenants, basic_info=None, sale_spec=None):
         move_in_num = extract_date_num(t.get('move_in_date'))
         move_in_str = str(t.get('move_in_date', '')).strip()
         
+        info_source = str(t.get('info_source', '')).strip().replace(" ", "")
+        lease_period = str(t.get('lease_period', '')).strip()
+        
         if not move_in_num or move_in_str in ['미상', '-', '']:
             t['daehangryeok'] = '확인불가'
+            
+            # 전입일자는 없지만 등기부/권리신고 상 임대차 기간이 있는 경우 시작일 기준으로 판별
+            if ('등기사항전부증명서' in info_source or '등기사항전부' in info_source or '권리신고' in info_source) and lease_period:
+                lease_start_match = re.search(r'(\d{4}[-.]\s*\d{1,2}[-.]\s*\d{1,2})', lease_period)
+                if lease_start_match:
+                    lease_start_num = extract_date_num(lease_start_match.group(1))
+                    if lease_start_num and top_priority_num:
+                        if lease_start_num < top_priority_num:
+                            t['daehangryeok'] = '있음'
+                        else:
+                            t['daehangryeok'] = '없음(후순위)'
+                            
         elif top_priority_num:
             if move_in_num < top_priority_num:
                 t['daehangryeok'] = '있음'

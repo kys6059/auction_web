@@ -202,9 +202,9 @@ def get_cases_list(filters, page=1, limit=50):
     if tenant_status_filters:
         conditions = []
         if '대항력있음' in tenant_status_filters:
-            conditions.append("(a.tenant_status = '대항력있음' AND (coalesce(a.total_assumed_deposit, 0) > 0 OR coalesce(a.has_unconfirmed_daehang, 0) = 1 OR coalesce(a.has_unknown_deposit, 0) = 1 OR coalesce(a.eviction_difficulty, 1) > 1))")
+            conditions.append("a.tenant_status = '대항력있음'")
         if '대항력없음' in tenant_status_filters:
-            conditions.append("(a.tenant_status = '대항력없음' OR (a.tenant_status = '대항력있음' AND coalesce(a.total_assumed_deposit, 0) = 0 AND coalesce(a.has_unconfirmed_daehang, 0) = 0 AND coalesce(a.has_unknown_deposit, 0) = 0 AND coalesce(a.eviction_difficulty, 1) = 1))")
+            conditions.append("a.tenant_status = '대항력없음'")
         if '임차인없음' in tenant_status_filters:
             conditions.append("(a.tenant_status = '임차인없음' AND coalesce(a.is_analysis_failed, 0) = 0 AND s.top_priority_setting_date IS NOT NULL AND trim(s.top_priority_setting_date) != '')")
         
